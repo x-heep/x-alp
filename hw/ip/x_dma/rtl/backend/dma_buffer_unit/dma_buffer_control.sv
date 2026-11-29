@@ -23,11 +23,11 @@ module dma_buffer_control
     input logic dma_start_i,
     input logic read_buffer_pop_i,
 
-    input logic [31:0] read_fifo_output_i,
+    input logic [63:0] read_fifo_output_i,
 
     output logic [3:0] read_fifo_pop_o,
 
-    output logic [31:0] read_buffer_output_o
+    output logic [63:0] read_buffer_output_o
 );
 
 
@@ -43,8 +43,8 @@ module dma_buffer_control
     logic                      [ 3:0] read_data_mask;
     logic                      [ 3:0] read_fifo_pop;
 
-    logic                      [31:0] read_buffer_output;
-    logic                      [31:0] read_fifo_output;
+    logic                      [63:0] read_buffer_output;
+    logic                      [63:0] read_fifo_output;
 
     x_dma_pkg::dma_data_type_t        src_data_type;
 

@@ -65,8 +65,18 @@ int main(int argc, char *argv[]) {
       .flags = 0x1                  // start the transfer
   };
 
+  dma_descriptor second = {
+      .src_addr = 0xDEADBABE,
+      .dst_addr = 0xCAFEBABE,
+      .next_desc_addr = 0xDEADBEAF, // no next descriptor
+      .flags = 0x2                  // start the transfer
+  };
+
   *dma_start_address = (int64_t)&first; // start the DMA transfer
   printf("Sent descriptor address to DMA: 0x%lx\n", *dma_start_address);
+  printf("Sending second descriptor address to DMA: 0x%lx\n", (int64_t)&second);
+  *dma_start_address = (int64_t)&second; // start the DMA transfer
+
   //*dma_start_address = 0x2; // start the DMA transfer
   //*dma_start_address = 0x3; // start the DMA transfer
 

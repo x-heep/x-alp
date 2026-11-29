@@ -58,9 +58,9 @@ module dma_buffer_fifos #(
     logic       [              3:0][AddrFifoDepth-1:0] read_fifo_usage;
     logic       [AddrFifoDepth-1:0]                    write_fifo_usage;
 
-    logic       [             31:0]                    read_bundle_input;
+    logic       [             63:0]                    read_bundle_input;
 
-    logic       [             31:0]                    read_bundle_output;
+    logic       [             63:0]                    read_bundle_output;
 
     /* Generate Read FIFOs */
     generate
@@ -71,7 +71,7 @@ module dma_buffer_fifos #(
             fifo_v3 #(
                 .DEPTH       (FIFO_DEPTH),
                 .FALL_THROUGH(1'b0),
-                .DATA_WIDTH  (8)
+                .DATA_WIDTH  (16)
             ) dma_read_fifo_i (
                 .clk_i,
                 .rst_ni,
@@ -80,9 +80,9 @@ module dma_buffer_fifos #(
                 .full_o    (read_fifo_full[i]),
                 .empty_o   (read_fifo_empty[i]),
                 .usage_o   (read_fifo_usage[i]),
-                .data_i    (read_bundle_input[(8*(i+1)-1):8*i]),
+                .data_i    (read_bundle_input[(16*(i+1)-1):16*i]),
                 .push_i    (read_bundle_push),
-                .data_o    (read_bundle_output[(8*(i+1)-1):8*i]),
+                .data_o    (read_bundle_output[(16*(i+1)-1):16*i]),
                 .pop_i     (read_fifo_pop[i])
             );
         end
@@ -131,7 +131,8 @@ module dma_buffer_fifos #(
     /* Write FIFO */
     fifo_v3 #(
         .DEPTH       (FIFO_DEPTH),
-        .FALL_THROUGH(1'b0)
+        .FALL_THROUGH(1'b0),
+        .DATA_WIDTH  (64)           //this has changed to be 64 bits to accomodate for xalp 
     ) dma_write_fifo_i (
         .clk_i,
         .rst_ni,

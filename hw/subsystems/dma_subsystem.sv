@@ -124,14 +124,14 @@ module dma_subsystem (
         logic pop;
         logic push;
         logic flush;
-        logic [31:0] data;
+        logic [63:0] data;
     } fifo_req_t;
 
     typedef struct packed {
         logic empty;
         logic full;
         logic alm_full;
-        logic [31:0] data;
+        logic [63:0] data;
     } fifo_resp_t;
 
     //TODO ditto
@@ -225,7 +225,7 @@ module dma_subsystem (
                     memory_rdata = bus_rsp_i_r.r.data;  // Capture the read data
 
                     //controls the buffer unit, which is responsible for storing the data read from memory and providing it to the DMA engine for further processing.
-                    mid_to_back_read_req.data = bus_rsp_i_r.r.data[31:0];  // Forward to buffer unit
+                    mid_to_back_read_req.data = bus_rsp_i_r.r.data;  // Forward to buffer unit
                     mid_to_back_read_req.push = 1'b1;  // Indicate that data is valid for the buffer unit
 
                     //TODO this will always stay high!, i need to have a counter for N_beeats and deactivate it 

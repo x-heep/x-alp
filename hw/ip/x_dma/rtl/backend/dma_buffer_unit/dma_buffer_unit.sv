@@ -46,8 +46,8 @@ module dma_buffer_unit
 
     logic       [ 3:0] read_fifo_pop;
 
-    logic       [31:0] read_fifo_output;
-    logic       [31:0] read_buffer_output;
+    logic       [63:0] read_fifo_output;
+    logic       [63:0] read_buffer_output;
 
     dma_buffer_fifos #(
         .FIFO_DEPTH (FIFO_DEPTH),
