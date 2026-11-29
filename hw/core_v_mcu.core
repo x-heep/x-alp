@@ -6,6 +6,7 @@ filesets:
   subsystems_rtl:
     file_type: systemVerilogSource
     files:
+      - subsystems/dma_subsystem.sv
       - subsystems/memory_subsystem.sv
       - subsystems/cpu_subsystem.sv
       - subsystems/bus_subsystem.sv
@@ -18,6 +19,7 @@ filesets:
     files:
       - include/core_v_mcu_pkg.sv
       - include/cva6_config_pkg.sv
+      - include/xalp_fifo_pkg.sv
       - system/core_v_mcu.sv
 
   vendor_modules:
@@ -33,6 +35,7 @@ filesets:
   
   ip_modules:
     depend:
+      - x-alp:ip:x_dma
       - x-alp:ip:boot_rom
       - x-heep:ip:soc_ctrl
       - x-heep:ip:fast_intr_ctrl
