@@ -23,7 +23,6 @@ _start:
     j 1b
 2:
     // Init stack and global pointer iff linked as nonzero
-    mv t1, sp
     la t0, __stack_pointer$
     beqz t0, 1f
     mv sp, t0
@@ -34,14 +33,9 @@ _start:
     mv gp, t0
 1:  .option pop
 
-    // Store existing stack, global, return pointers on new stack
-    addi sp, sp, -24
-    sd t1, 0(sp)
-    sd gp, 8(sp)
-    sd ra, 16(sp)
-
-    // Set trap vector
-    la t0, _trap_handler_wrap
+    // Set the trap vector table (vectored mode, see vectors.S)
+    la t0, __vector_start
+    ori t0, t0, 1
     csrrw x0, mtvec, t0
 
     // Zero the .bss section
@@ -120,68 +114,16 @@ _fp_init:
     call main
 
 // If main returns, we end up here. This is a local label (not the libc _exit,
-// which lives in syscalls.c) used solely to hand control back to the boot context.
+// which lives in syscalls.c).
 .align 4
 _crt_return:
-    // Restore the original context registers (sp last)
-    ld ra, 16(sp)
-    ld gp, 8(sp)
-    ld sp, 0(sp)
-    // Publish the return value and raise the exit flag (value first): the
-    // caller may be the boot ROM, or nobody at all under JTAG.
+    // Publish the return value and raise the exit flag (value first)
     la t1, __base_soc_ctrl
     sw a0, 4(t1)     // SOC_CTRL.EXIT_VALUE
     li t0, 1
     sw t0, 0(t1)     // SOC_CTRL.EXIT_VALID
-    // Hand over to whatever called us, passing return
-    ret
+    // Park, as the boot ROM's _exit does. No return: under JTAG nobody called
+    // _start, and a power manager switch off resets the core, so ra is garbage.
+1:  wfi
+    j 1b
 
-// This wraps the C trap handler to save the (integer-only) caller-save
-// registers and perform a proper machine-mode exception return.
-.align 4
-_trap_handler_wrap:
-    addi sp, sp, -128
-    sd ra, 120(sp)
-    sd t0, 112(sp)
-    sd t1, 104(sp)
-    sd t2, 96(sp)
-    sd a0, 88(sp)
-    sd a1, 80(sp)
-    sd a2, 72(sp)
-    sd a3, 64(sp)
-    sd a4, 56(sp)
-    sd a5, 48(sp)
-    sd a6, 40(sp)
-    sd a7, 32(sp)
-    sd t3, 24(sp)
-    sd t4, 16(sp)
-    sd t5, 8(sp)
-    sd t6, 0(sp)
-
-    jal trap_vector
-
-    ld ra, 120(sp)
-    ld t0, 112(sp)
-    ld t1, 104(sp)
-    ld t2, 96(sp)
-    ld a0, 88(sp)
-    ld a1, 80(sp)
-    ld a2, 72(sp)
-    ld a3, 64(sp)
-    ld a4, 56(sp)
-    ld a5, 48(sp)
-    ld a6, 40(sp)
-    ld a7, 32(sp)
-    ld t3, 24(sp)
-    ld t4, 16(sp)
-    ld t5, 8(sp)
-    ld t6, 0(sp)
-    addi sp, sp, 128
-    mret
-
-.global trap_vector
-.weak trap_vector
-.align 4
-trap_vector:
-    wfi
-    j trap_vector

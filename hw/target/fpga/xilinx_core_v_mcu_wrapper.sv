@@ -231,28 +231,39 @@ module xilinx_core_v_mcu_wrapper #(
 `endif
 `endif
 
+    // External power domains: ideal power switches, the ack follows the switch
+    power_manager_pkg::power_manager_out_t [core_v_mcu_pkg::NUM_EXT_PD_RND-1:0] pwr_ctrl;
+    power_manager_pkg::power_manager_in_t  [core_v_mcu_pkg::NUM_EXT_PD_RND-1:0] pwr_ack;
+
+    for (genvar i = 0; i < core_v_mcu_pkg::NUM_EXT_PD_RND; i++) begin : gen_pwr_ack
+        assign pwr_ack[i].pwrgate_ack_n = pwr_ctrl[i].pwrgate_en_n;
+    end
+
     x_alp x_alp_system_i (
-        .clk_i        (clk_gen),
-        .rst_ni       (soc_rst_n),
-        .jtag_tck_i   (jtag_tck_i),
-        .jtag_tms_i   (jtag_tms_i),
-        .jtag_trst_ni (jtag_trst_ni),
-        .jtag_tdi_i   (jtag_tdi_i),
-        .jtag_tdo_o   (jtag_tdo_o),
-        .jtag_tdo_oe_o(),
-        .uart_rx_i    (uart_rx_i),
-        .uart_tx_o    (uart_tx_o),
-        .exit_valid_o (exit_valid_o),
-        .exit_value_o (exit_value),
-        .ext_slv_req_o(),
-        .ext_slv_rsp_i('0),
-        .ext_mst_req_i('0),
-        .ext_mst_rsp_o(ext_mst_rsp_unused),
-        .ext_llc_req_o(llc_req),
-        .ext_llc_rsp_i(llc_rsp),
-        .ext_reg_req_o(),
-        .ext_reg_rsp_i('0),
-        .test_mode_i  (1'b0)
+        .clk_i         (clk_gen),
+        .rst_ni        (soc_rst_n),
+        .jtag_tck_i    (jtag_tck_i),
+        .jtag_tms_i    (jtag_tms_i),
+        .jtag_trst_ni  (jtag_trst_ni),
+        .jtag_tdi_i    (jtag_tdi_i),
+        .jtag_tdo_o    (jtag_tdo_o),
+        .jtag_tdo_oe_o (),
+        .uart_rx_i     (uart_rx_i),
+        .uart_tx_o     (uart_tx_o),
+        .exit_valid_o  (exit_valid_o),
+        .exit_value_o  (exit_value),
+        .ext_slv_req_o (),
+        .ext_slv_rsp_i ('0),
+        .ext_mst_req_i ('0),
+        .ext_mst_rsp_o (ext_mst_rsp_unused),
+        .ext_llc_req_o (llc_req),
+        .ext_llc_rsp_i (llc_rsp),
+        .ext_reg_req_o (),
+        .ext_reg_rsp_i ('0),
+        .test_mode_i   (1'b0),
+        .ext_intr_i    ('0),
+        .ext_pwr_ctrl_o(pwr_ctrl),
+        .ext_pwr_ack_i (pwr_ack)
     );
 
     assign exit_value_o = exit_value[0];
