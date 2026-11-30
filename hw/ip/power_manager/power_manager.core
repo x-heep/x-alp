@@ -1,0 +1,33 @@
+CAPI=2:
+
+# Copyright 2026 Politecnico di Torino
+# Solderpad Hardware License, Version 2.1, see LICENSE.md for details.
+# SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
+
+name: "x-alp:ip:power_manager"
+description: "X-ALP power manager (power and clock gating)"
+
+filesets:
+  files_rtl:
+    depend:
+      - pulp-platform.org::common_cells
+      - pulp-platform.org::register_interface
+    files:
+      - rtl/power_manager_pkg.sv
+      - rtl/power_manager_reg_pkg.sv
+      - rtl/power_manager_reg_top.sv
+      - rtl/power_manager_domain.sv
+      - rtl/axi_idle_monitor.sv
+      - rtl/power_manager.sv
+    file_type: systemVerilogSource
+
+  verilator_waiver:
+    files:
+      - power_manager.vlt
+    file_type: vlt
+
+targets:
+  default:
+    filesets:
+      - files_rtl
+      - tool_verilator ? (verilator_waiver)

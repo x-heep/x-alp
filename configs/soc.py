@@ -14,13 +14,17 @@ from peripherals.peripheral_domain import PeripheralDomain
 from peripherals.base_peripherals import (
     SOC_ctrl,
     Bootrom,
-    Fast_intr_ctrl,
     Ext_peripheral,
     LLC,
+    Power_manager,
+    PowerDomain,
 )
 from peripherals.user_peripherals import (
     UART,
+    RV_plic,
+    RV_timer,
 )
+from interrupts.interrupts import Interrupts
 
 from debug_ss.debug_ss import DebugSS
 
@@ -29,7 +33,8 @@ def config():
 
     soc = XAlp("X-ALP")
 
-    soc.set_cpu(cva6())
+    cpu = cva6()
+    soc.set_cpu(cpu)
 
     peripheral_domain = AddressRegion(
         "peripheral_domain", start_address=0x20000000, length=0x00100000
@@ -63,6 +68,42 @@ def config():
 
     soc.set_debug_ss(DebugSS())
 
+    # PLIC sources. IDs must be contiguous from 0: the remaining ones become
+    # EXT_INTR_<n>, driven by the ext_intr_i port of the SoC.
+    interrupts = Interrupts()
+    for i, name in enumerate(
+        [
+            "null_intr",
+            "uart_intr_tx_watermark",
+            "uart_intr_rx_watermark",
+            "uart_intr_tx_empty",
+            "uart_intr_rx_overflow",
+            "uart_intr_rx_frame_err",
+            "uart_intr_rx_break_err",
+            "uart_intr_rx_timeout",
+            "uart_intr_rx_parity_err",
+            "power_manager_wakeup_timer",
+        ]
+    ):
+        interrupts.add_interrupt(name, i)
+    soc.set_interrupts(interrupts)
+
+    uart = UART()
+
+    # Power domains switch groups of blocks (power gating), clock gates stop
+    # the clock of single blocks. Both take the instances configured above.
+    # The code runs from the LLC: it only sleeps together with the core.
+    power_manager = Power_manager(
+        power_domains=[
+            PowerDomain("cpu", [cpu], modes=["clock_gate", "off"]),
+            PowerDomain(
+                "llc", [llc], modes=["clock_gate", "retentive", "off"], follows_cpu=True
+            ),
+        ],
+        clock_gates=[uart],
+        external_domains=0,
+    )
+
     peripherals = PeripheralDomain(
         peripheral_domain.get_name(),
         power_domain=None,
@@ -71,8 +112,10 @@ def config():
             SOC_ctrl(),
             Bootrom(),
             Ext_peripheral(),
-            Fast_intr_ctrl(),
-            UART(),
+            uart,
+            RV_plic(),
+            RV_timer(),
+            power_manager,
             llc,
         ],
     )
