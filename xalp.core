@@ -138,12 +138,10 @@ targets:
     - rtl-fpga
     - fpga-aup-zu3
     - xdc-fpga-common
-    - tcl-fpga-ps-utils
     parameters:
     - SYNTHESIS=true
     - FPGA_SYNTHESIS=true
     - FPGA_AUP_ZU3=true
-    - PS_ENABLE
     tools:
       vivado:
         part: xczu3eg-sfvc784-2-e

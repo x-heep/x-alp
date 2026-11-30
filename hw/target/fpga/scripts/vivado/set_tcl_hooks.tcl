@@ -8,7 +8,6 @@
 
 set here [file dirname [info script]]
 set supported_boards [dict create \
-    "aup-zu3-8gb" "../../xheep_fpga_support/scripts/aup-zu3/xilinx_generate_ps_wizard.tcl" \
     "zcu104"      "../zcu10x/xilinx_generate_ps_wizard.tcl" \
     "zcu106"      "../zcu10x/xilinx_generate_ps_wizard.tcl" \
 ]

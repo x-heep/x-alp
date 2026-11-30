@@ -135,7 +135,6 @@ module xilinx_core_v_mcu_wrapper #(
         .ps_tdo_i    (ps_tdo),
         .ps_tms_o    (ps_tms),
         .ps_uart_rx_i(ps_uart_rx),
-`ifdef FPGA_PL_DDR4
         .ps_uart_tx_o(ps_uart_tx),
 
         // DRAM SmartConnect (SoC clock domain): LLC + PS HPM0_LPD -> MIG
@@ -214,10 +213,6 @@ module xilinx_core_v_mcu_wrapper #(
         .M_AXI_DDR_rlast  (ddr_rsp.r.last),
         .M_AXI_DDR_rvalid (ddr_rsp.r_valid),
         .M_AXI_DDR_rready (ddr_req.r_ready)
-`else
-        // aup-zu3: X-HEEP PS design as-is; its QSPI ports stay unconnected (no flash on X-ALP).
-        .ps_uart_tx_o     (ps_uart_tx)
-`endif
     );
 `else
     wire soc_rst_n = rst_n;
