@@ -248,7 +248,7 @@ boot-rom:
 
 ## Generates the build folder in sw using CMake to build (compile and linking)
 ## @param PROJECT=<folder_name_of_the_project_to_be_built>
-## @param TARGET=sim(default),systemc,pynq-z2,nexys-a7-100t,zcu104,zcu102
+## @param TARGET=sim(default),zcu104,zcu106,aup-zu3
 ## @param LINKER=spm(default),dram,rom
 ## @param COMPILER=gcc(default),clang
 ## @param COMPILER_PREFIX=riscv32-corev-(default),riscv32-unknown-
@@ -331,7 +331,8 @@ verilator-waves: .check-gtkwave
 ## @section Vivado
 
 ## Builds (synthesis and implementation) the bitstream for the FPGA version using Vivado
-## @param FPGA_BOARD=pynq-z2,nexys-a7-100t,genesys2,aup-zu3,zcu102,zcu104
+## @param FPGA_BOARD=aup-zu3,zcu104,zcu106
+## @param FUSESOC_PARAM=--PS_ENABLE (JTAG/UART/reset and DRAM from the PS)
 ## @param FUSESOC_FLAGS=--flag=<flagname>
 .PHONY: vivado-fpga
 vivado-fpga:
@@ -342,12 +343,21 @@ vivado-fpga-nobuild:
 	$(FUSESOC) --cores-root . run --no-export --target=$(FPGA_BOARD) $(FUSESOC_FLAGS) --setup x-heep:x-alp:x-alp:0.0.1 $(FUSESOC_PARAM) 2>&1 | tee buildvivado.log
 
 ## Loads the generated bitstream into the FPGA
-## @param FPGA_BOARD=pynq-z2,nexys-a7-100t,genesys2,aup-zu3,zcu102,zcu104
+## @param FPGA_BOARD=aup-zu3,zcu104,zcu106
 .PHONY: vivado-fpga-pgm
 vivado-fpga-pgm:
 	@# Edalize's own `pgm` rule (fusesoc --run is a no-op without its pgm option);
 	@# -o keeps make from rebuilding the bitstream when a source is newer than it.
 	$(MAKE) -C build/$(subst :,_,$(XALP))/$(FPGA_BOARD)-vivado pgm -o $(subst :,_,$(XALP)).bit 2>&1 | tee programfpga.log
+
+## Copies bitstream and PS hardware handoff (.hwh, same basename as PYNQ wants) to the remote board
+## @param FPGA_BOARD=aup-zu3,zcu104,zcu106
+## @param REMOTE=user@host
+## @param REMOTE_DIR=/remote/dir
+.PHONY: vivado-fpga-remote-pgm
+vivado-fpga-remote-pgm:
+	scp build/$(subst :,_,$(XALP))/$(FPGA_BOARD)-vivado/$(subst :,_,$(XALP)).bit $(REMOTE):$(REMOTE_DIR)/$(subst :,_,$(XALP)).bit
+	scp build/$(subst :,_,$(XALP))/$(FPGA_BOARD)-vivado/$(subst :,_,$(XALP)).gen/sources_1/bd/xilinx_ps_wizard/hw_handoff/xilinx_ps_wizard.hwh $(REMOTE):$(REMOTE_DIR)/$(subst :,_,$(XALP)).hwh
 
 
 # ============================================================================

@@ -251,7 +251,7 @@ module testharness #(
     // --------
 
     uartdpi #(
-        .BAUD('d256000),
+        .BAUD('d9600),
         .FREQ(CLK_FREQUENCY * 1000),  //Hz
         .NAME("uart0")
     ) u_uart0 (
