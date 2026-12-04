@@ -32,16 +32,36 @@ module dma_read_unit_axi
     // ------------------------------------------------------------------------
     // Read Unit: receives 1D read request (idma_req_t), returns 1D read response (idma_rsp_t)
     // ------------------------------------------------------------------------
-    input idma_req_t              rd_req;
-    input logic                   rd_req_valid;
-    input logic                   rd_req_ready;
+    // input idma_req_t              rd_req;
+    // input logic                   rd_req_valid;
+    // input logic                   rd_req_ready;
 
-    output idma_rsp_t              rd_rsp;
+    output fifo_req_t read_buffer_req_o; //request a new entry from the read fifo
+
+    input fifo_resp_t read_buffer_resp_i; //buffer response
+
+    output idma_rsp_t              rd_rsp; //to mid-end: send the read response to the mid-end
     output logic                   rd_rsp_valid;
     output logic                   rd_rsp_ready;
+
     output logic            [63:0] memory_rdata;
 
     );
+
+    logic read_buffer_full;
+    logic read_buffer_empty;
+    logic read_buffer_alm_full;
+
+    logic read_buffer_pop;
+    logic read_buffer_push;
+
+    logic [63:0] read_buffer_output;
+
+    assign read_buffer_empty = read_buffer_resp_i.empty; //no data in fifo. Stay idle
+    assign read_buffer_full = read_buffer_resp_i.full; //signal to indicate the fifo is full, so that we can stop pushing new requests into it
+    assign read_buffer_alm_full = read_buffer_resp_i.alm_full; //next push will make the fifo full, so that we can stop pushing new requests into it
+    assign read_buffer_output = read_buffer_resp_i.data;
+
 
     //FSM state definition. Either read or IDLE. Idea is to send forward
     //memory response via idma_rsp_t as soon as it gets back from memory, without caring for the order. Mid-end will re-order/ 
@@ -67,8 +87,11 @@ module dma_read_unit_axi
         memory_rdata = '0;
         case (dma_read_addr_unit_state)
             DMA_READ_UNIT_IDLE: begin
-                if (rd_req_valid) begin
+                if (!read_buffer_empty) begin //FIFO not empty: at least one entry
                     dma_read_addr_unit_n_state = DMA_READ_UNIT_ON;
+                    //pop data from the fifo
+                    read_buffer_req_o.pop = 1'b1; //pop data from the fifo
+                    //read_buffer_output is always sampled
                 end
             end
             DMA_READ_UNIT_ON_PENDING: begin //I issued a channel request (RID = x), still waiting for the
@@ -79,11 +102,34 @@ module dma_read_unit_axi
                 //axi_read_id and connecting it to the master bus
                     rd_rsp_valid = 1'b1;
                     rd_rsp_ready = 1'b1;    
+
                     memory_rdata = bus_rsp_i_r.rdata; //pass the data to the mid-end
-                    dma_read_addr_unit_n_state = DMA_READ_UNIT_IDLE;
+                    
+                    if(!read_buffer_empty) begin //FIFO not empty 
+                        dma_read_addr_unit_n_state = DMA_READ_UNIT_ON_PENDING; //keep the state as ON_PENDING, since we have another request to process
+                    end else begin
+                        dma_read_addr_unit_n_state = DMA_READ_UNIT_IDLE; //no more requests to process, go back to idle
+                    end
                 end
             end
         endcase
+    end
+
+
+    always_comb begin : proc_read_buffer_req
+        if(rd_req_valid) begin
+            read_buffer_req_o.push = 1'b0; //Consume data
+            read_buffer_req_o.pop = 1'b1; //Consume data
+            read_buffer_req_o.flush = 1'b0;
+            read_buffer_req_o.data = '0;
+        end else begin //either we have a new request or we don't: stop consuming
+            read_buffer_req_o.push = 1'b0;
+            read_buffer_req_o.pop = 1'b0;
+            read_buffer_req_o.flush = 1'b0;
+            read_buffer_req_o.data = '0;
+        end; 
+
+        //read_buffer_resp_i.data
     end
 
     always_comb begin: proc_AXI_read_req

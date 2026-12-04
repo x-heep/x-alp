@@ -11,7 +11,6 @@
  *       Following the design principle of full-modularity, only this module "knows" of the existence of this mode. The write unit
  *       will behave as usual, as well as the processing unit.
  */
-
 module dma_buffer_fifos #(
     parameter int  FIFO_DEPTH  = 4,
     // OBI FIFO data types
@@ -40,60 +39,86 @@ module dma_buffer_fifos #(
     localparam int unsigned LastFifoUsage = FIFO_DEPTH - 1;
     localparam int unsigned AddrFifoDepth = (FIFO_DEPTH > 1) ? $clog2(FIFO_DEPTH) : 1;
 
-    fifo_req_t                                         write_fifo_req;
-    fifo_resp_t                                        write_fifo_resp;
+    fifo_req_t write_fifo_req;
+    fifo_resp_t write_fifo_resp;
 
-    logic                                              read_bundle_full;
-    logic                                              read_bundle_empty;
-    logic                                              read_bundle_alm_full;
-    logic       [              3:0]                    read_fifo_full;
-    logic       [              3:0]                    read_fifo_empty;
-    logic       [              3:0]                    read_fifo_pop;
-    logic                                              read_bundle_push;
-    logic                                              read_fifo_flush;
+    logic read_bundle_full;
+    logic read_bundle_empty;
+    logic read_bundle_alm_full;
+    logic [3:0] read_fifo_full;
+    logic [3:0] read_fifo_empty;
+    logic [3:0] read_fifo_pop;
+    logic read_bundle_push;
+    logic read_fifo_flush;
 
-    logic                                              hw_fifo_mode;
+    logic hw_fifo_mode;
 
-    logic       [AddrFifoDepth-1:0]                    read_addr_fifo_usage;
-    logic       [              3:0][AddrFifoDepth-1:0] read_fifo_usage;
-    logic       [AddrFifoDepth-1:0]                    write_fifo_usage;
+    logic [AddrFifoDepth-1:0] read_addr_fifo_usage;
+    logic [3:0][AddrFifoDepth-1:0] read_fifo_usage;
+    logic [AddrFifoDepth-1:0] write_fifo_usage;
 
-    logic       [             63:0]                    read_bundle_input;
+    xalp_fifo_pkg::idma_req_t read_bundle_input;  //This has been changed to accomodate for read request 
 
-    logic       [             63:0]                    read_bundle_output;
+    xalp_fifo_pkg::idma_req_t read_bundle_output;
 
-    /* Generate Read FIFOs */
-    generate
-        genvar i;
+    fifo_v3 #(
+        .DEPTH       (FIFO_DEPTH),
+        .FALL_THROUGH(1'b0),
+        .DATA_WIDTH  ($bits(xalp_fifo_pkg::idma_req_t))
+    ) dma_read_fifo_i (
+        .clk_i,
+        .rst_ni,
+        .flush_i   (read_fifo_flush),
+        .testmode_i(1'b0),
+        .full_o    (read_bundle_full),    //one fifo: read is full when this is full
+        .empty_o   (read_bundle_empty),
+        .usage_o   (read_fifo_usage[0]),
+        .data_i    (read_bundle_input),   //idma_req_t
+        .push_i    (read_bundle_push),
+        .data_o    (read_bundle_output),  //idma_req_t
+        .pop_i     (read_fifo_pop[0])
+    );
 
-        for (i = 0; i < 4; i++) begin : FIFO_GEN
-            /* Read FIFO */
-            fifo_v3 #(
-                .DEPTH       (FIFO_DEPTH),
-                .FALL_THROUGH(1'b0),
-                .DATA_WIDTH  (16)
-            ) dma_read_fifo_i (
-                .clk_i,
-                .rst_ni,
-                .flush_i   (read_fifo_flush),
-                .testmode_i(1'b0),
-                .full_o    (read_fifo_full[i]),
-                .empty_o   (read_fifo_empty[i]),
-                .usage_o   (read_fifo_usage[i]),
-                .data_i    (read_bundle_input[(16*(i+1)-1):16*i]),
-                .push_i    (read_bundle_push),
-                .data_o    (read_bundle_output[(16*(i+1)-1):16*i]),
-                .pop_i     (read_fifo_pop[i])
-            );
-        end
+    assign read_bundle_alm_full = (read_fifo_usage[0] == LastFifoUsage[AddrFifoDepth-1:0]);
+    //TODO ask Luigi if it is better to use 2x64 fifos (like xheep: read requests fifo have a 
+    //lot of parallelism)
+    //instead of using 4 fifos, we are using one fifo to accomodate for the read request. 
 
-        assign read_bundle_full = |(read_fifo_full);
-        assign read_bundle_empty = &(read_fifo_empty);
-        assign read_bundle_alm_full = (read_fifo_usage[0] == LastFifoUsage[AddrFifoDepth-1:0]) & 
-                                (read_fifo_usage[1] == LastFifoUsage[AddrFifoDepth-1:0]) &
-                                (read_fifo_usage[2] == LastFifoUsage[AddrFifoDepth-1:0]) &
-                                (read_fifo_usage[3] == LastFifoUsage[AddrFifoDepth-1:0]);
-    endgenerate
+
+    // /* Generate Read FIFOs */
+    // generate
+    //     genvar i;
+
+    //     for (i = 0; i < 4; i++) begin : FIFO_GEN
+    //         /* Read FIFO */
+    //         fifo_v3 #(
+    //             .DEPTH       (FIFO_DEPTH),
+    //             .FALL_THROUGH(1'b0),
+    //             .DATA_WIDTH  ($bits(xalp_fifo_pkg::idma_req_t))
+    //         ) dma_read_fifo_i (
+    //             .clk_i,
+    //             .rst_ni,
+    //             .flush_i   (read_fifo_flush),
+    //             .testmode_i(1'b0),
+    //             .full_o    (read_fifo_full[i]),
+    //             .empty_o   (read_fifo_empty[i]),
+    //             .usage_o   (read_fifo_usage[i]),
+    //             .data_i    (read_fifo_req_i.data),
+    //             //.data_i    (read_bundle_input[(16*(i+1)-1):16*i]), //since this depends on current fifo stack, i need to have 
+    //             .push_i    (read_bundle_push),
+    //             .data_o    (read_fifo_resp_o.data),
+    //             //.data_o    (read_bundle_output[(16*(i+1)-1):16*i]),
+    //             .pop_i     (read_fifo_pop[i])
+    //         );
+    //     end
+
+    //     assign read_bundle_full = |(read_fifo_full);
+    //     assign read_bundle_empty = &(read_fifo_empty);
+    //     assign read_bundle_alm_full = (read_fifo_usage[0] == LastFifoUsage[AddrFifoDepth-1:0]) & 
+    //                             (read_fifo_usage[1] == LastFifoUsage[AddrFifoDepth-1:0]) &
+    //                             (read_fifo_usage[2] == LastFifoUsage[AddrFifoDepth-1:0]) &
+    //                             (read_fifo_usage[3] == LastFifoUsage[AddrFifoDepth-1:0]);
+    // endgenerate
 
     /* Generate Read Address Mode FIFOs */
 `ifdef ADDR_MODE_EN
@@ -130,9 +155,11 @@ module dma_buffer_fifos #(
 
     /* Write FIFO */
     fifo_v3 #(
-        .DEPTH       (FIFO_DEPTH),
+        .DEPTH(FIFO_DEPTH),
         .FALL_THROUGH(1'b0),
-        .DATA_WIDTH  (64)           //this has changed to be 64 bits to accomodate for xalp 
+        .DATA_WIDTH($bits(
+            xalp_fifo_pkg::idma_req_t
+        ))  //this has changed to be 64 bits to accomodate for xalp 
     ) dma_write_fifo_i (
         .clk_i,
         .rst_ni,
@@ -188,7 +215,7 @@ module dma_buffer_fifos #(
     assign read_fifo_pop             = read_fifo_pop_i;
     assign read_bundle_push          = read_fifo_req_i.push;
     assign read_fifo_flush           = read_fifo_req_i.flush;
-    assign read_bundle_input         = read_fifo_req_i.data;
+    assign read_bundle_input         = read_fifo_req_i.data;  //idma_req_t (250 bits)
 
     assign read_fifo_resp_o.data     = read_bundle_output;
     assign read_fifo_resp_o.full     = read_bundle_full;

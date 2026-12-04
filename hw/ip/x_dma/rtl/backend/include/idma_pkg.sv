@@ -88,7 +88,7 @@ package idma_pkg;
     /// - `TILELINK`: TileLink-UH
     /// - `INIT`: Init protocol
     /// - `AXI_STREAM`: AXI Stream
-    typedef enum logic[2:0] {
+    typedef enum logic [2:0] {
         AXI        = 'd0,
         OBI        = 'd1,
         AXILITE    = 'd2,
@@ -98,6 +98,6 @@ package idma_pkg;
     } protocol_e;
 
     /// Supported Protocols type
-    typedef logic[1:0] protocol_t;
+    typedef logic [1:0] protocol_t;
 
 endpackage

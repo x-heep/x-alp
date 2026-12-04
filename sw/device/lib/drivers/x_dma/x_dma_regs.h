@@ -23,16 +23,16 @@ extern "C" {
 #define X_DMA_SIZE_D1_REG_OFFSET 0xc
 #define X_DMA_SIZE_D1_SIZE_MASK 0xffff
 #define X_DMA_SIZE_D1_SIZE_OFFSET 0
-#define X_DMA_SIZE_D1_SIZE_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_SIZE_D1_SIZE_MASK, .index = X_DMA_SIZE_D1_SIZE_OFFSET })
+#define X_DMA_SIZE_D1_SIZE_FIELD                                                                                       \
+  ((bitfield_field32_t){.mask = X_DMA_SIZE_D1_SIZE_MASK, .index = X_DMA_SIZE_D1_SIZE_OFFSET})
 
 // Number of elements to copy from, defined with respect to the second
 // dimension
 #define X_DMA_SIZE_D2_REG_OFFSET 0x10
 #define X_DMA_SIZE_D2_SIZE_MASK 0xffff
 #define X_DMA_SIZE_D2_SIZE_OFFSET 0
-#define X_DMA_SIZE_D2_SIZE_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_SIZE_D2_SIZE_MASK, .index = X_DMA_SIZE_D2_SIZE_OFFSET })
+#define X_DMA_SIZE_D2_SIZE_FIELD                                                                                       \
+  ((bitfield_field32_t){.mask = X_DMA_SIZE_D2_SIZE_MASK, .index = X_DMA_SIZE_D2_SIZE_OFFSET})
 
 // Status bits are set to one if a given event occurred
 #define X_DMA_STATUS_REG_OFFSET 0x14
@@ -43,47 +43,47 @@ extern "C" {
 #define X_DMA_SRC_PTR_INC_D1_REG_OFFSET 0x18
 #define X_DMA_SRC_PTR_INC_D1_INC_MASK 0x3f
 #define X_DMA_SRC_PTR_INC_D1_INC_OFFSET 0
-#define X_DMA_SRC_PTR_INC_D1_INC_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_SRC_PTR_INC_D1_INC_MASK, .index = X_DMA_SRC_PTR_INC_D1_INC_OFFSET })
+#define X_DMA_SRC_PTR_INC_D1_INC_FIELD                                                                                 \
+  ((bitfield_field32_t){.mask = X_DMA_SRC_PTR_INC_D1_INC_MASK, .index = X_DMA_SRC_PTR_INC_D1_INC_OFFSET})
 
 // Increment the D2 source pointer every time a word is copied
 #define X_DMA_SRC_PTR_INC_D2_REG_OFFSET 0x1c
 #define X_DMA_SRC_PTR_INC_D2_INC_MASK 0x7fffff
 #define X_DMA_SRC_PTR_INC_D2_INC_OFFSET 0
-#define X_DMA_SRC_PTR_INC_D2_INC_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_SRC_PTR_INC_D2_INC_MASK, .index = X_DMA_SRC_PTR_INC_D2_INC_OFFSET })
+#define X_DMA_SRC_PTR_INC_D2_INC_FIELD                                                                                 \
+  ((bitfield_field32_t){.mask = X_DMA_SRC_PTR_INC_D2_INC_MASK, .index = X_DMA_SRC_PTR_INC_D2_INC_OFFSET})
 
 // Increment the D1 destination pointer every time a word is copied
 #define X_DMA_DST_PTR_INC_D1_REG_OFFSET 0x20
 #define X_DMA_DST_PTR_INC_D1_INC_MASK 0x3f
 #define X_DMA_DST_PTR_INC_D1_INC_OFFSET 0
-#define X_DMA_DST_PTR_INC_D1_INC_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_DST_PTR_INC_D1_INC_MASK, .index = X_DMA_DST_PTR_INC_D1_INC_OFFSET })
+#define X_DMA_DST_PTR_INC_D1_INC_FIELD                                                                                 \
+  ((bitfield_field32_t){.mask = X_DMA_DST_PTR_INC_D1_INC_MASK, .index = X_DMA_DST_PTR_INC_D1_INC_OFFSET})
 
 // Increment the D2 destination pointer every time a word is copied
 #define X_DMA_DST_PTR_INC_D2_REG_OFFSET 0x24
 #define X_DMA_DST_PTR_INC_D2_INC_MASK 0x7fffff
 #define X_DMA_DST_PTR_INC_D2_INC_OFFSET 0
-#define X_DMA_DST_PTR_INC_D2_INC_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_DST_PTR_INC_D2_INC_MASK, .index = X_DMA_DST_PTR_INC_D2_INC_OFFSET })
+#define X_DMA_DST_PTR_INC_D2_INC_FIELD                                                                                 \
+  ((bitfield_field32_t){.mask = X_DMA_DST_PTR_INC_D2_INC_MASK, .index = X_DMA_DST_PTR_INC_D2_INC_OFFSET})
 
 // The DMA will wait for the signal
 #define X_DMA_SLOT_REG_OFFSET 0x28
 #define X_DMA_SLOT_RX_TRIGGER_SLOT_MASK 0xffff
 #define X_DMA_SLOT_RX_TRIGGER_SLOT_OFFSET 0
-#define X_DMA_SLOT_RX_TRIGGER_SLOT_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_SLOT_RX_TRIGGER_SLOT_MASK, .index = X_DMA_SLOT_RX_TRIGGER_SLOT_OFFSET })
+#define X_DMA_SLOT_RX_TRIGGER_SLOT_FIELD                                                                               \
+  ((bitfield_field32_t){.mask = X_DMA_SLOT_RX_TRIGGER_SLOT_MASK, .index = X_DMA_SLOT_RX_TRIGGER_SLOT_OFFSET})
 #define X_DMA_SLOT_TX_TRIGGER_SLOT_MASK 0xffff
 #define X_DMA_SLOT_TX_TRIGGER_SLOT_OFFSET 16
-#define X_DMA_SLOT_TX_TRIGGER_SLOT_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_SLOT_TX_TRIGGER_SLOT_MASK, .index = X_DMA_SLOT_TX_TRIGGER_SLOT_OFFSET })
+#define X_DMA_SLOT_TX_TRIGGER_SLOT_FIELD                                                                               \
+  ((bitfield_field32_t){.mask = X_DMA_SLOT_TX_TRIGGER_SLOT_MASK, .index = X_DMA_SLOT_TX_TRIGGER_SLOT_OFFSET})
 
 // Width/type of the source data to transfer
 #define X_DMA_SRC_DATA_TYPE_REG_OFFSET 0x2c
 #define X_DMA_SRC_DATA_TYPE_DATA_TYPE_MASK 0x3
 #define X_DMA_SRC_DATA_TYPE_DATA_TYPE_OFFSET 0
-#define X_DMA_SRC_DATA_TYPE_DATA_TYPE_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_SRC_DATA_TYPE_DATA_TYPE_MASK, .index = X_DMA_SRC_DATA_TYPE_DATA_TYPE_OFFSET })
+#define X_DMA_SRC_DATA_TYPE_DATA_TYPE_FIELD                                                                            \
+  ((bitfield_field32_t){.mask = X_DMA_SRC_DATA_TYPE_DATA_TYPE_MASK, .index = X_DMA_SRC_DATA_TYPE_DATA_TYPE_OFFSET})
 #define X_DMA_SRC_DATA_TYPE_DATA_TYPE_VALUE_DMA_32BIT_WORD 0x0
 #define X_DMA_SRC_DATA_TYPE_DATA_TYPE_VALUE_DMA_16BIT_WORD 0x1
 #define X_DMA_SRC_DATA_TYPE_DATA_TYPE_VALUE_DMA_8BIT_WORD 0x2
@@ -93,8 +93,8 @@ extern "C" {
 #define X_DMA_DST_DATA_TYPE_REG_OFFSET 0x30
 #define X_DMA_DST_DATA_TYPE_DATA_TYPE_MASK 0x3
 #define X_DMA_DST_DATA_TYPE_DATA_TYPE_OFFSET 0
-#define X_DMA_DST_DATA_TYPE_DATA_TYPE_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_DST_DATA_TYPE_DATA_TYPE_MASK, .index = X_DMA_DST_DATA_TYPE_DATA_TYPE_OFFSET })
+#define X_DMA_DST_DATA_TYPE_DATA_TYPE_FIELD                                                                            \
+  ((bitfield_field32_t){.mask = X_DMA_DST_DATA_TYPE_DATA_TYPE_MASK, .index = X_DMA_DST_DATA_TYPE_DATA_TYPE_OFFSET})
 #define X_DMA_DST_DATA_TYPE_DATA_TYPE_VALUE_DMA_32BIT_WORD 0x0
 #define X_DMA_DST_DATA_TYPE_DATA_TYPE_VALUE_DMA_16BIT_WORD 0x1
 #define X_DMA_DST_DATA_TYPE_DATA_TYPE_VALUE_DMA_8BIT_WORD 0x2
@@ -109,8 +109,7 @@ extern "C" {
 #define X_DMA_MODE_REG_OFFSET 0x38
 #define X_DMA_MODE_MODE_MASK 0x3
 #define X_DMA_MODE_MODE_OFFSET 0
-#define X_DMA_MODE_MODE_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_MODE_MODE_MASK, .index = X_DMA_MODE_MODE_OFFSET })
+#define X_DMA_MODE_MODE_FIELD ((bitfield_field32_t){.mask = X_DMA_MODE_MODE_MASK, .index = X_DMA_MODE_MODE_OFFSET})
 #define X_DMA_MODE_MODE_VALUE_LINEAR_MODE 0x0
 #define X_DMA_MODE_MODE_VALUE_CIRCULAR_MODE 0x1
 #define X_DMA_MODE_MODE_VALUE_ADDRESS_MODE 0x2
@@ -132,43 +131,43 @@ extern "C" {
 #define X_DMA_PAD_TOP_REG_OFFSET 0x48
 #define X_DMA_PAD_TOP_PAD_MASK 0x3f
 #define X_DMA_PAD_TOP_PAD_OFFSET 0
-#define X_DMA_PAD_TOP_PAD_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_PAD_TOP_PAD_MASK, .index = X_DMA_PAD_TOP_PAD_OFFSET })
+#define X_DMA_PAD_TOP_PAD_FIELD                                                                                        \
+  ((bitfield_field32_t){.mask = X_DMA_PAD_TOP_PAD_MASK, .index = X_DMA_PAD_TOP_PAD_OFFSET})
 
 // Set the bottom padding
 #define X_DMA_PAD_BOTTOM_REG_OFFSET 0x4c
 #define X_DMA_PAD_BOTTOM_PAD_MASK 0x3f
 #define X_DMA_PAD_BOTTOM_PAD_OFFSET 0
-#define X_DMA_PAD_BOTTOM_PAD_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_PAD_BOTTOM_PAD_MASK, .index = X_DMA_PAD_BOTTOM_PAD_OFFSET })
+#define X_DMA_PAD_BOTTOM_PAD_FIELD                                                                                     \
+  ((bitfield_field32_t){.mask = X_DMA_PAD_BOTTOM_PAD_MASK, .index = X_DMA_PAD_BOTTOM_PAD_OFFSET})
 
 // Set the right padding
 #define X_DMA_PAD_RIGHT_REG_OFFSET 0x50
 #define X_DMA_PAD_RIGHT_PAD_MASK 0x3f
 #define X_DMA_PAD_RIGHT_PAD_OFFSET 0
-#define X_DMA_PAD_RIGHT_PAD_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_PAD_RIGHT_PAD_MASK, .index = X_DMA_PAD_RIGHT_PAD_OFFSET })
+#define X_DMA_PAD_RIGHT_PAD_FIELD                                                                                      \
+  ((bitfield_field32_t){.mask = X_DMA_PAD_RIGHT_PAD_MASK, .index = X_DMA_PAD_RIGHT_PAD_OFFSET})
 
 // Set the left padding
 #define X_DMA_PAD_LEFT_REG_OFFSET 0x54
 #define X_DMA_PAD_LEFT_PAD_MASK 0x3f
 #define X_DMA_PAD_LEFT_PAD_OFFSET 0
-#define X_DMA_PAD_LEFT_PAD_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_PAD_LEFT_PAD_MASK, .index = X_DMA_PAD_LEFT_PAD_OFFSET })
+#define X_DMA_PAD_LEFT_PAD_FIELD                                                                                       \
+  ((bitfield_field32_t){.mask = X_DMA_PAD_LEFT_PAD_MASK, .index = X_DMA_PAD_LEFT_PAD_OFFSET})
 
 // Will trigger a every "WINDOW_SIZE" writes
 #define X_DMA_WINDOW_SIZE_REG_OFFSET 0x58
 #define X_DMA_WINDOW_SIZE_WINDOW_SIZE_MASK 0x1fff
 #define X_DMA_WINDOW_SIZE_WINDOW_SIZE_OFFSET 0
-#define X_DMA_WINDOW_SIZE_WINDOW_SIZE_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_WINDOW_SIZE_WINDOW_SIZE_MASK, .index = X_DMA_WINDOW_SIZE_WINDOW_SIZE_OFFSET })
+#define X_DMA_WINDOW_SIZE_WINDOW_SIZE_FIELD                                                                            \
+  ((bitfield_field32_t){.mask = X_DMA_WINDOW_SIZE_WINDOW_SIZE_MASK, .index = X_DMA_WINDOW_SIZE_WINDOW_SIZE_OFFSET})
 
 // Number of times the end of the window was reached since the beginning.
 #define X_DMA_WINDOW_COUNT_REG_OFFSET 0x5c
 #define X_DMA_WINDOW_COUNT_WINDOW_COUNT_MASK 0xff
 #define X_DMA_WINDOW_COUNT_WINDOW_COUNT_OFFSET 0
-#define X_DMA_WINDOW_COUNT_WINDOW_COUNT_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_WINDOW_COUNT_WINDOW_COUNT_MASK, .index = X_DMA_WINDOW_COUNT_WINDOW_COUNT_OFFSET })
+#define X_DMA_WINDOW_COUNT_WINDOW_COUNT_FIELD                                                                          \
+  ((bitfield_field32_t){.mask = X_DMA_WINDOW_COUNT_WINDOW_COUNT_MASK, .index = X_DMA_WINDOW_COUNT_WINDOW_COUNT_OFFSET})
 
 // Interrupt Enable Register
 #define X_DMA_INTERRUPT_EN_REG_OFFSET 0x60
@@ -191,11 +190,12 @@ extern "C" {
 #define X_DMA_SLOT_WAIT_COUNTER_REG_OFFSET 0x70
 #define X_DMA_SLOT_WAIT_COUNTER_SLOT_WAIT_COUNTER_MASK 0xff
 #define X_DMA_SLOT_WAIT_COUNTER_SLOT_WAIT_COUNTER_OFFSET 0
-#define X_DMA_SLOT_WAIT_COUNTER_SLOT_WAIT_COUNTER_FIELD \
-  ((bitfield_field32_t) { .mask = X_DMA_SLOT_WAIT_COUNTER_SLOT_WAIT_COUNTER_MASK, .index = X_DMA_SLOT_WAIT_COUNTER_SLOT_WAIT_COUNTER_OFFSET })
+#define X_DMA_SLOT_WAIT_COUNTER_SLOT_WAIT_COUNTER_FIELD                                                                \
+  ((bitfield_field32_t){.mask = X_DMA_SLOT_WAIT_COUNTER_SLOT_WAIT_COUNTER_MASK,                                        \
+                        .index = X_DMA_SLOT_WAIT_COUNTER_SLOT_WAIT_COUNTER_OFFSET})
 
 #ifdef __cplusplus
-}  // extern "C"
+} // extern "C"
 #endif
-#endif  // _X_DMA_REG_DEFS_
-// End generated register defines for x_dma
+#endif // _X_DMA_REG_DEFS_
+       // End generated register defines for x_dma

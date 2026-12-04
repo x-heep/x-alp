@@ -37,17 +37,17 @@ module dma_buffer_unit
 );
     `include "dma_conf.svh"
 
-    logic              hw_fifo_mode;
+    logic                           hw_fifo_mode;
 
-    fifo_req_t         read_fifo_req;
-    fifo_resp_t        read_fifo_resp;
+    fifo_req_t                      read_fifo_req;
+    fifo_resp_t                     read_fifo_resp;
 
-    logic              read_buffer_pop;
+    logic                           read_buffer_pop;
 
-    logic       [ 3:0] read_fifo_pop;
+    logic                     [3:0] read_fifo_pop;
 
-    logic       [63:0] read_fifo_output;
-    logic       [63:0] read_buffer_output;
+    xalp_fifo_pkg::idma_req_t       read_fifo_output;  //data output format
+    xalp_fifo_pkg::idma_req_t       read_buffer_output;
 
     dma_buffer_fifos #(
         .FIFO_DEPTH (FIFO_DEPTH),

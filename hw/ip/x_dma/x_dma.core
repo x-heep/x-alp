@@ -27,6 +27,9 @@ filesets:
   headers:
     files:
     - data/dma_conf.svh: { is_include_file: true }
+    - rtl/backend/include/idma_pkg.sv
+    - rtl/backend/include/idma_typedef.svh: { is_include_file: true }
+    - rtl/backend/include/xalp_fifo_pkg.sv
     file_type: systemVerilogSource
 
   waivers:
@@ -38,7 +41,7 @@ targets:
   default:
     filesets:
     - "!target_format ? (!target_lint ? (vendor_modules))"
-    - files_rtl
     - headers
+    - files_rtl
     - tool_verilator ? (waivers)
 

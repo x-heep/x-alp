@@ -5,4 +5,4 @@
 `verilator_config
 
 lint_off -rule DECLFILENAME -file "*/x_dma_reg_top.sv" -match "Filename 'x_dma_reg_top' does not match MODULE name: 'x_dma_reg_top_intf'*"
-
+lint_off -rule PORTSHORT -file "*/x_dma.sv" 

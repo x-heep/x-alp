@@ -27,19 +27,4 @@ package x_dma_pkg;
         WAIT_FOR_OUTSTANDING_COUNTER
     } dma_wait_for_state_type_t;
 
-    //TODO this ones need their own package, but for now they are here
-    typedef struct packed {
-        logic pop;
-        logic push;
-        logic flush;
-        logic [31:0] data;
-    } fifo_req_t;
-
-    typedef struct packed {
-        logic empty;
-        logic full;
-        logic alm_full;
-        logic [31:0] data;
-    } fifo_rsp_t;
-
 endpackage

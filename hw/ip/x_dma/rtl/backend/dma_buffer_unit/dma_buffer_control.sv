@@ -23,30 +23,32 @@ module dma_buffer_control
     input logic dma_start_i,
     input logic read_buffer_pop_i,
 
-    input logic [63:0] read_fifo_output_i,
+    input xalp_fifo_pkg::idma_req_t read_fifo_output_i, //this is data output from the read fifo, which is then processed by this unit to generate the correct data output for the read buffer
 
     output logic [3:0] read_fifo_pop_o,
 
-    output logic [63:0] read_buffer_output_o
+    output xalp_fifo_pkg::idma_req_t read_buffer_output_o
 );
 
 
     import x_dma_pkg::*;
     `include "dma_conf.svh"
 
-    x_dma_reg2hw_t                    reg2hw;
+    x_dma_reg2hw_t                   reg2hw;
 
-    logic                             dma_start;
-    logic                             read_buffer_pop;
-    logic                             subaddr_mode;
-    logic                             sign_ext;
-    logic                      [ 3:0] read_data_mask;
-    logic                      [ 3:0] read_fifo_pop;
+    logic                            dma_start;
+    logic                            read_buffer_pop;
+    logic                            subaddr_mode;
+    logic                            sign_ext;
+    logic                      [3:0] read_data_mask;
+    logic                      [3:0] read_fifo_pop;
 
-    logic                      [63:0] read_buffer_output;
-    logic                      [63:0] read_fifo_output;
+    xalp_fifo_pkg::idma_req_t        read_buffer_output;
+    xalp_fifo_pkg::idma_req_t        read_fifo_output;
+    //logic                      [63:0] read_buffer_output;
+    //logic                      [63:0] read_fifo_output;
 
-    x_dma_pkg::dma_data_type_t        src_data_type;
+    x_dma_pkg::dma_data_type_t       src_data_type;
 
     /* This logic enables Subaddressing Mode, when enabled */
 `ifdef SUBADDR_MODE_EN
