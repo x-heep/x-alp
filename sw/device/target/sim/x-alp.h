@@ -12,7 +12,7 @@ extern "C" {
 #endif // __cplusplus
 
 #define REFERENCE_CLOCK_Hz 100 * 1000 * 1000
-#define UART_BAUDRATE 256000
+#define UART_BAUDRATE 9600
 // Calculation formula: NCO = 16 * 2^nco_width * baud / fclk.
 // NCO creates 16x of baudrate. So, in addition to the nco_width,
 // 2^4 should be multiplied.
