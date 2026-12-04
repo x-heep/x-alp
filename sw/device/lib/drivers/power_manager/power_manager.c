@@ -16,7 +16,7 @@
 enum { kPdMode, kPdSleepEn, kPdWfiMask, kPdWakeLo, kPdWakeHi, kPdWakeTimer, kPdDelay, kPdWaitAck, kPdStatus, kPdRegs };
 
 #define PD_BASE (POWER_MANAGER_WAKEUP_TIMER_STATUS_REG_OFFSET + 4)
-#define PD_REG(pd, r) PM_REG(PD_BASE + 4 * ((pd)*kPdRegs + (r)))
+#define PD_REG(pd, r) PM_REG(PD_BASE + 4 * ((pd) * kPdRegs + (r)))
 #define CG_REG(cg) PM_REG(PD_BASE + 4 * (NUM_PD * kPdRegs + (cg)))
 // Per-hart registers: WAKEUP_STATE, RESTORE_ADDR_LO, RESTORE_ADDR_HI
 #define HART_REG(hart, reg) PM_REG(POWER_MANAGER_##reg##_0_REG_OFFSET + 12 * (hart))
