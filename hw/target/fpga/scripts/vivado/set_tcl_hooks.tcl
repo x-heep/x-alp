@@ -8,8 +8,8 @@
 
 set here [file dirname [info script]]
 set supported_boards [dict create \
-    "zcu104"      "../zcu10x/xilinx_generate_ps_wizard.tcl" \
-    "zcu106"      "../zcu10x/xilinx_generate_ps_wizard.tcl" \
+    "zcu104"      "../zcu104/xilinx_generate_ps_wizard.tcl" \
+    "zcu106"      "../zcu106/xilinx_generate_ps_wizard.tcl" \
 ]
 
 set board [current_board]

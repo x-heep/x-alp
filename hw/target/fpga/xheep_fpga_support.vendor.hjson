@@ -4,6 +4,7 @@
 {
   name: "xheep_fpga_support",
   target_dir: "xheep_fpga_support",
+  patch_dir: "patches/xheep_fpga_support",
 
   upstream: {
     url: "https://github.com/x-heep/x-heep-fpga-support.git",
@@ -25,6 +26,9 @@
     "core-v-mini-mcu-fpga.core",
     "*generate_sram.tcl.tpl",
     "*sram_wrapper.sv.tpl",
+    // ZCU104 constraints and scripts are kept and modified locally in hw/target/fpga/
+    "constraints/zcu104",
+    "scripts/zcu104",
   ]
 
 }

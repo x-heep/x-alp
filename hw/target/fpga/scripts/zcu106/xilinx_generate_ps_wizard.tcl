@@ -5,7 +5,7 @@
 # File: xilinx_generate_ps_wizard.tcl
 # Author: Christian Conti {christian.conti@polito.it}
 #
-# PS block design for ZCU104/ZCU106 (board part taken from the project).
+# PS block design for ZCU106 (board part taken from the project).
 # Same control path as the X-HEEP aup-zu3 design (HPM0_FPD -> JTAG/UART/GPIO),
 # plus a SmartConnect in front of the PL DDR4 MIG so both the X-ALP LLC and the
 # PS (HPM0_LPD) reach the external DRAM: the PS preloads it for boot from DRAM.
