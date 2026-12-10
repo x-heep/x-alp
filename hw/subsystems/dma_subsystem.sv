@@ -119,11 +119,14 @@ module dma_subsystem (
         logic [31:0] flags;  //todo change this
     } dma_descriptor_t;
 
-    dma_descriptor_t [ 1:0] descriptor_memory;  // 4 descriptors in memory stack
-    dma_descriptor_t        current_descriptor;  // Current descriptor being processed
-    logic            [ 1:0] descriptor_index;  // Index for descriptor memory stack
+    dma_descriptor_t              [ 1:0] descriptor_memory;  // 4 descriptors in memory stack
+    dma_descriptor_t                     current_descriptor;  // Current descriptor being processed
+    logic                         [ 1:0] descriptor_index;  // Index for descriptor memory stack
 
-    logic            [63:0] memory_rdata;
+    logic                         [63:0] memory_rdata;
+
+    core_v_mcu_pkg::axi_mst_req_t        bus_req_backend_r;
+    core_v_mcu_pkg::axi_mst_rsp_t        bus_rsp_backend_r;
 
     // fifo_req_t              mid_to_back_read_req;
     // fifo_resp_t             mid_to_back_read_rsp;
@@ -182,49 +185,49 @@ module dma_subsystem (
     end
     ;
 
-    always_comb begin : FSM_AXI_MASTER_READ
-        bus_req_o_r          = '0;  // Clear all valid flags and structs
-        bus_req_o_r.ar.addr  = '0;
-        bus_req_o_r.ar.len   = 8'h0;  // Fetch 1 beat
-        bus_req_o_r.ar.size  = '0;
-        bus_req_o_r.ar.burst = '0;  // INCR
-        bus_req_o_r.ar.id    = 4'h0;
+    // always_comb begin : FSM_AXI_MASTER_READ
+    //     bus_req_o_r          = '0;  // Clear all valid flags and structs
+    //     bus_req_o_r.ar.addr  = '0;
+    //     bus_req_o_r.ar.len   = 8'h0;  // Fetch 1 beat
+    //     bus_req_o_r.ar.size  = '0;
+    //     bus_req_o_r.ar.burst = '0;  // INCR
+    //     bus_req_o_r.ar.id    = 4'h0;
 
-        //mid_to_back_read_req = '0;  // Clear all valid flags and structs
-        case (currstate)
-            SEND_AR: begin
-                bus_req_o_r.ar_valid = 1'b1;  // Assert address valid!
-                bus_req_o_r.ar.addr  = descriptor_addr;
-                bus_req_o_r.ar.len   = 8'h3;  // Fetch 4 beat
-                bus_req_o_r.ar.size  = 3'b011;  // 8 bytes (64-bit) // 
-                bus_req_o_r.ar.burst = 2'b01;  // INCR
-                bus_req_o_r.ar.id    = 4'h0;
-            end
-            WAIT_R: begin
-                bus_req_o_r.r_ready = 1'b1;  // Tell memory we are ready to receive data!
-            end
-            IDLE: begin
-                if (bus_rsp_i_r.r_valid) begin
-                    bus_req_o_r.r_ready = 1'b1;  // Tell memory we are ready to receive data!
-                    memory_rdata        = bus_rsp_i_r.r.data;  // Capture the read data
+    //     //mid_to_back_read_req = '0;  // Clear all valid flags and structs
+    //     case (currstate)
+    //         SEND_AR: begin
+    //             bus_req_o_r.ar_valid = 1'b1;  // Assert address valid!
+    //             bus_req_o_r.ar.addr  = descriptor_addr;
+    //             bus_req_o_r.ar.len   = 8'h3;  // Fetch 4 beat
+    //             bus_req_o_r.ar.size  = 3'b011;  // 8 bytes (64-bit) // 
+    //             bus_req_o_r.ar.burst = 2'b01;  // INCR
+    //             bus_req_o_r.ar.id    = 4'h0;
+    //         end
+    //         WAIT_R: begin
+    //             bus_req_o_r.r_ready = 1'b1;  // Tell memory we are ready to receive data!
+    //         end
+    //         IDLE: begin
+    //             if (bus_rsp_i_r.r_valid) begin
+    //                 bus_req_o_r.r_ready = 1'b1;  // Tell memory we are ready to receive data!
+    //                 memory_rdata        = bus_rsp_i_r.r.data;  // Capture the read data
 
-                    //controls the buffer unit, which is responsible for storing the data read from memory and providing it to the DMA engine for further processing.
-                    //mid_to_back_read_req.data = bus_rsp_i_r.r.data;  // Forward to buffer unit
-                    //mid_to_back_read_req.push = 1'b1;  // Indicate that data is valid for the buffer unit
+    //                 //controls the buffer unit, which is responsible for storing the data read from memory and providing it to the DMA engine for further processing.
+    //                 //mid_to_back_read_req.data = bus_rsp_i_r.r.data;  // Forward to buffer unit
+    //                 //mid_to_back_read_req.push = 1'b1;  // Indicate that data is valid for the buffer unit
 
-                    //TODO this will always stay high!, i need to have a counter for N_beeats and deactivate it 
-                end else begin
-                    bus_req_o_r.r_ready = 1'b0;  // Tell memory we are NOT ready to receive data!
-                    // Do nothing, wait for the next descriptor to be provided
-                end
-            end
-            //do nothing, wait for the next descriptor to be provided
-            default: begin
-                // catch-all for undefined 2-bit states to satisfy Verilator
-            end
-        endcase
-    end
-    ;
+    //                 //TODO this will always stay high!, i need to have a counter for N_beeats and deactivate it 
+    //             end else begin
+    //                 bus_req_o_r.r_ready = 1'b0;  // Tell memory we are NOT ready to receive data!
+    //                 // Do nothing, wait for the next descriptor to be provided
+    //             end
+    //         end
+    //         //do nothing, wait for the next descriptor to be provided
+    //         default: begin
+    //             // catch-all for undefined 2-bit states to satisfy Verilator
+    //         end
+    //     endcase
+    // end
+    // ;
 
     always_ff @(posedge clk_i or negedge rst_ni) begin : FSM_SEQ
         if (!rst_ni) begin
@@ -276,10 +279,12 @@ module dma_subsystem (
         .reg_req_t(core_v_mcu_pkg::reg_req_t),
         .reg_rsp_t(core_v_mcu_pkg::reg_rsp_t)
     ) u_x_dma (
-        .clk_i    (clk_i),
-        .rst_ni   (rst_ni),
-        .reg_req_i(dma_reg_req_i),
-        .reg_rsp_o(dma_reg_rsp_o)
+        .clk_i             (clk_i),
+        .rst_ni            (rst_ni),
+        .reg_req_i         (dma_reg_req_i),
+        .reg_rsp_o         (dma_reg_rsp_o),
+        .midend_bus_req_o_r(bus_req_o_r),
+        .midend_bus_rsp_i_r(bus_rsp_i_r)
     );
 
 endmodule

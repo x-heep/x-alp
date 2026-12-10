@@ -22,6 +22,7 @@ filesets:
     - rtl/backend/dma_buffer_unit/dma_buffer_control.sv
     - rtl/backend/dma_buffer_unit/dma_buffer_fifos.sv
     - rtl/backend/dma_buffer_unit/dma_buffer_unit.sv
+    - rtl/backend/dma_read_unit_axi.sv
     file_type: systemVerilogSource
 
   headers:

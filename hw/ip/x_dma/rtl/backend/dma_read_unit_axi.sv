@@ -2,21 +2,21 @@
 //One channel contains both a READ unit, a WRITE unit, and a processing unit
 //the read unit is responsibile for reading data from the axi bus
 //after the configuration signal is provided
-#include "idma_typedef.svh"
+
 
 module dma_read_unit_axi
-  import dma_reg_pkg::*;
-  import axi_pkg::*;
-    #(
+    import x_dma_reg_pkg::*;
+    import axi_pkg::*;
+    import xalp_fifo_pkg::*;
+#(
     parameter int unsigned AxiDataWidth = 64,
     parameter int unsigned AxiAddrWidth = 32,
     parameter int unsigned AxiIdWidth   = 4,
     parameter type         axi_req_t    = logic,
     parameter type         axi_rsp_t    = logic,
     parameter type         idma_req_t   = logic,
-    parameter type         idma_rsp_t   = logic);
-
-    (
+    parameter type         idma_rsp_t   = logic
+) (
     input logic clk_i,
     input logic rst_ni,
 
@@ -27,7 +27,7 @@ module dma_read_unit_axi
     output core_v_mcu_pkg::axi_mst_req_t bus_req_o_r,  //this is a master read!
     // AXI bus response Master Read
     input  core_v_mcu_pkg::axi_mst_rsp_t bus_rsp_i_r,
-    
+
     //to mid-end: using IDMA data structs
     // ------------------------------------------------------------------------
     // Read Unit: receives 1D read request (idma_req_t), returns 1D read response (idma_rsp_t)
@@ -36,18 +36,18 @@ module dma_read_unit_axi
     // input logic                   rd_req_valid;
     // input logic                   rd_req_ready;
 
-    output fifo_req_t read_buffer_req_o; //request a new entry from the read fifo
+    output fifo_req_t read_buffer_req_o,  //request a new entry from the read fifo
 
-    input fifo_resp_t read_buffer_resp_i; //buffer response
+    input fifo_rsp_t read_buffer_resp_i,  //buffer response
 
-    output idma_rsp_t              rd_rsp; //to mid-end: send the read response to the mid-end
-    output logic                   rd_rsp_valid;
-    output logic                   rd_rsp_ready;
+    output idma_rsp_t              rd_rsp, //to write unit: this is the data read from the memory, to be written to the destination address
+    output logic rd_rsp_valid,  //valid signal for write unit
+    output logic rd_rsp_ready,
+    output logic [63:0] memory_rdata
 
-    output logic            [63:0] memory_rdata;
-
-    );
-
+);
+    logic inflight;  //request has been issued, 
+    idma_req_t read_buffer_output; //current idma request being processed. This is obtained from the read_buffer_resp_i.data
     logic read_buffer_full;
     logic read_buffer_empty;
     logic read_buffer_alm_full;
@@ -55,105 +55,169 @@ module dma_read_unit_axi
     logic read_buffer_pop;
     logic read_buffer_push;
 
-    logic [63:0] read_buffer_output;
-
-    assign read_buffer_empty = read_buffer_resp_i.empty; //no data in fifo. Stay idle
+    assign read_buffer_empty = read_buffer_resp_i.empty;  //no data in fifo. Stay idle
     assign read_buffer_full = read_buffer_resp_i.full; //signal to indicate the fifo is full, so that we can stop pushing new requests into it
     assign read_buffer_alm_full = read_buffer_resp_i.alm_full; //next push will make the fifo full, so that we can stop pushing new requests into it
-    assign read_buffer_output = read_buffer_resp_i.data;
+    //assign read_buffer_output = read_buffer_resp_i.data;  //this has 1 cc delay, remember that 
+    //data is updated 1 cc from now
 
 
     //FSM state definition. Either read or IDLE. Idea is to send forward
     //memory response via idma_rsp_t as soon as it gets back from memory, without caring for the order. Mid-end will re-order/ 
     //mantain track of the reordering logic.
-    enum logic {
+    enum logic [1:0] {
         DMA_READ_UNIT_IDLE,
-        DMA_READ_UNIT_ON_PENDING
-    } dma_read_unit_state, dma_read_unit_n_state;
+        DMA_READ_UNIT_ON_PENDING,
+        DMA_READ_UNIT_WAIT_FOR_RESPONSE
+    }
+        dma_read_unit_state, dma_read_unit_n_state;
 
     // FSM state update
     always_ff @(posedge clk_i or negedge rst_ni) begin : proc_fsm_state
         if (~rst_ni) begin
-        dma_read_addr_unit_state <= DMA_READ_UNIT_IDLE;
+            dma_read_unit_state <= DMA_READ_UNIT_IDLE;
         end else begin
-        dma_read_addr_unit_state <= dma_read_addr_unit_n_state;
+            dma_read_unit_state <= dma_read_unit_n_state;
         end
     end
 
-    always_comb begin: proc_fsm_next_state_and_output_logic
-        dma_read_addr_unit_n_state = dma_read_addr_unit_state;
-        rd_rsp_valid = 1'b0;
-        rd_rsp_ready = 1'b0;
-        memory_rdata = '0;
-        case (dma_read_addr_unit_state)
+    always_comb begin : proc_fsm_next_state_and_output_logic
+        dma_read_unit_n_state = dma_read_unit_state;
+        case (dma_read_unit_state)
             DMA_READ_UNIT_IDLE: begin
-                if (!read_buffer_empty) begin //FIFO not empty: at least one entry
-                    dma_read_addr_unit_n_state = DMA_READ_UNIT_ON;
+                if (!read_buffer_empty) begin  //FIFO not empty: at least one entry
+                    dma_read_unit_n_state = DMA_READ_UNIT_ON_PENDING;
                     //pop data from the fifo
-                    read_buffer_req_o.pop = 1'b1; //pop data from the fifo
-                    //read_buffer_output is always sampled
+                    //read_buffer_req_o.pop = 1'b1; //pop data from the fifo
                 end
             end
             DMA_READ_UNIT_ON_PENDING: begin //I issued a channel request (RID = x), still waiting for the
-            //response. Ideally;i can either have N_Read unit(one for channel) that process transactions, 
-            //or a single one. -> go for N_read units
-            //since it allows for more parallelilsm
-                if (bus_rsp_i_r.valid) begin //axi read response- obtained by demuxing the
-                //axi_read_id and connecting it to the master bus
-                    rd_rsp_valid = 1'b1;
-                    rd_rsp_ready = 1'b1;    
+                //response. Ideally;i can either have N_Read unit(one for channel) that process transactions, 
+                //or a single one. -> go for N_read units
+                //since it allows for more parallelilsm
+                if (bus_rsp_i_r.ar_ready) begin
+                    //if the response is valid, then we can move to the next state
+                    dma_read_unit_n_state = DMA_READ_UNIT_WAIT_FOR_RESPONSE;
+                end else begin
+                    //if the response is not valid, then we stay in the same state
+                    dma_read_unit_n_state = DMA_READ_UNIT_ON_PENDING;
+                end
+            end
 
-                    memory_rdata = bus_rsp_i_r.rdata; //pass the data to the mid-end
-                    
-                    if(!read_buffer_empty) begin //FIFO not empty 
-                        dma_read_addr_unit_n_state = DMA_READ_UNIT_ON_PENDING; //keep the state as ON_PENDING, since we have another request to process
+            DMA_READ_UNIT_WAIT_FOR_RESPONSE: begin
+                if (bus_rsp_i_r.r_valid && bus_rsp_i_r.r.last) begin
+                    if (!read_buffer_empty) begin
+                        dma_read_unit_n_state = DMA_READ_UNIT_ON_PENDING;  //process next request
                     end else begin
-                        dma_read_addr_unit_n_state = DMA_READ_UNIT_IDLE; //no more requests to process, go back to idle
+                        dma_read_unit_n_state = DMA_READ_UNIT_IDLE;
                     end
                 end
+            end
+
+            default: begin
+                dma_read_unit_n_state = DMA_READ_UNIT_IDLE;
             end
         endcase
     end
 
+    //read_buffer_resp_i.data is always accessible, and points to the 
+    //head of fifo-> pop and push update on the next cc
+
+    assign read_buffer_output = !read_buffer_empty ? read_buffer_resp_i.data : '0;
 
     always_comb begin : proc_read_buffer_req
-        if(rd_req_valid) begin
-            read_buffer_req_o.push = 1'b0; //Consume data
-            read_buffer_req_o.pop = 1'b1; //Consume data
+        if (dma_read_unit_state == DMA_READ_UNIT_ON_PENDING && !read_buffer_empty && bus_rsp_i_r.ar_ready) begin  //syncrhonys update: the empty flag is reset on cc
+            read_buffer_req_o.push  = 1'b0;  //Consume data
+            read_buffer_req_o.pop   = 1'b1;  //Consume data, this will move the pointer in 1 cc
             read_buffer_req_o.flush = 1'b0;
-            read_buffer_req_o.data = '0;
-        end else begin //either we have a new request or we don't: stop consuming
-            read_buffer_req_o.push = 1'b0;
-            read_buffer_req_o.pop = 1'b0;
+            //read_buffer_req_o.data = '0; removed to avoid multi driven
+        end else begin  //either we have a new request or we don't: stop consuming
+            read_buffer_req_o.push  = 1'b0;
+            read_buffer_req_o.pop   = 1'b0;
             read_buffer_req_o.flush = 1'b0;
-            read_buffer_req_o.data = '0;
-        end; 
-
-        //read_buffer_resp_i.data
+        end
+        ;
     end
 
-    always_comb begin: proc_AXI_read_req
-        if((dma_read_addr_unit_state == DMA_READ_UNIT_ON_PENDING )) begin
-            bus_req_o_r.valid = 1'b1;
-            bus_req_o_r.addr = rd_req.addr;
-            bus_req_o_r.len = rd_req.len;
-            bus_req_o_r.size = rd_req.size;
-            bus_req_o_r.burst = rd_req.burst;
-            bus_req_o_r.id = rd_req.id; //pass the idma id to the axi id
-        end else begin
-            bus_req_o_r.valid = 1'b0;
-            bus_req_o_r.addr = '0;
-            bus_req_o_r.len = '0;
-            bus_req_o_r.size = '0;
-            bus_req_o_r.burst = '0;
-            bus_req_o_r.id = '0;
+    always_comb begin : proc_AXI_read_req
+        // Default values for the AXI master request struct
+        bus_req_o_r.ar_valid  = 1'b0;  // Default: AR channel not valid
+        bus_req_o_r.ar.id     = '0;
+        bus_req_o_r.ar.addr   = '0;
+        bus_req_o_r.ar.len    = '0;
+        bus_req_o_r.ar.size   = '0;
+        bus_req_o_r.ar.burst  = '0;
+        bus_req_o_r.ar.lock   = 1'b0;
+        bus_req_o_r.ar.cache  = 4'b0011;  // Default: Cacheable and bufferable
+        bus_req_o_r.ar.prot   = 3'b000;  // Default: Normal, non-secure, data access
+        bus_req_o_r.ar.qos    = 4'b0000;  // Default: No QoS
+        bus_req_o_r.ar.region = 4'b0000;  // Default: No region
+        bus_req_o_r.ar.user   = '0;  // Default: No user-defined signal
+        bus_req_o_r.r_ready   = 1'b0;  // Default: Not ready to accept data
+
+        // Tie unused write-related signals to default values
+        bus_req_o_r.aw_valid  = 1'b0;
+        bus_req_o_r.w_valid   = 1'b0;
+        bus_req_o_r.b_ready   = 1'b0;
+
+        // Generate AXI read request when in the ON_PENDING state
+        if (dma_read_unit_state == DMA_READ_UNIT_ON_PENDING) begin //TODO add checks that current request is not already processed
+            bus_req_o_r.ar.id = read_buffer_output.opt.axi_id;  // AXI ID from idma_req_t
+            bus_req_o_r.ar.addr = read_buffer_output.src_addr;  // Source address from idma_req_t
+
+            bus_req_o_r.ar.len = read_buffer_output.length[7:0];  // Burst length from idma_req_t. How many beats to TRANSFER?
+            bus_req_o_r.ar.size = 3'b011;  // HOW MANY BYTES PER BURST? 
+
+            bus_req_o_r.ar.burst = read_buffer_output.opt.src.burst;  // Burst type from idma_req_t
+            bus_req_o_r.ar.lock = read_buffer_output.opt.src.lock;  // Lock type from idma_req_t
+            bus_req_o_r.ar.cache = read_buffer_output.opt.src.cache;  // Cacheable and bufferable
+            bus_req_o_r.ar.prot = read_buffer_output.opt.src.prot; // Normal, non-secure, data access
+            bus_req_o_r.ar.qos = read_buffer_output.opt.src.qos;  // No QoS
+            bus_req_o_r.ar.region = read_buffer_output.opt.src.region;  // No region
+            bus_req_o_r.ar.user = read_buffer_output.user;  // No user-defined signal
+
+            bus_req_o_r.ar_valid = 1'b1;  // AR channel valid, MASTER-> SLAVE
+            bus_req_o_r.r_ready = 1'b1;  // Ready to accept data 
+
+            //TODO this block is problematic. Why? 
+
+            // Handle AXI read response
+            // if (bus_rsp_i_r.r_valid) begin
+            //     //bus_req_o_r.r_ready = 1'b1;  // Ready to accept data
+
+            //     //rd_rsp_valid = 1'b1;  // Send valid data to the write unit
+            //     //rd_rsp_ready = 1'b1;  // Read unit is ready to accept data
+            //     //memory_rdata = bus_rsp_i_r.r.data;  // Pass the data to the mid-end
+            //     //rd_rsp       = read_buffer_output;  // Forward the request data
+            // end else begin
+            //     //rd_rsp_valid = 1'b0;
+            //     //rd_rsp_ready = 1'b0;
+            //     // memory_rdata = '0;
+            //     // rd_rsp       = '0;
+            // end
         end
-    end;
-  
-    
+        if (dma_read_unit_state == DMA_READ_UNIT_WAIT_FOR_RESPONSE) begin
+            bus_req_o_r.r_ready = 1'b1;  // Ready to accept data
+
+            // When waiting for response and valid data is received
+            //rd_rsp_valid = 1'b1;  // Send valid data to the write unit
+            //rd_rsp_ready = 1'b1;  // Read unit is ready to accept data
+            //memory_rdata = bus_rsp_i_r.r.data;  // Pass the data to the mid-end
+            //rd_rsp       = read_buffer_output;  // Forward the request data
+        end else begin
+            //rd_rsp_valid = 1'b0;
+            //rd_rsp_ready = 1'b0;
+            //memory_rdata = '0;
+            //rd_rsp       = '0;
+        end
+        ;
+
+    end
 
 
 
-endmodule;
+
+endmodule
+;
 
 

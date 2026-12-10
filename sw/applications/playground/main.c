@@ -35,38 +35,40 @@ int main(int argc, char *argv[]) {
 
   volatile int64_t *dma_start_address = (int64_t *)DMA_START_ADDRESS;
 
-  volatile int64_t *external_slave_address = (int64_t *)EXT_SLAVES_START_ADDRESS;
+  // volatile int64_t *external_slave_address = (int64_t *)EXT_SLAVES_START_ADDRESS;
 
-  for (int i = 0; i < 16; i += 2) { external_slave_address[i / 2] = ((int64_t)A[i] << 32) | (int64_t)A[i + 1]; }
+  // for (int i = 0; i < 16; i += 2) { external_slave_address[i / 2] = ((int64_t)A[i] << 32) | (int64_t)A[i + 1]; }
 
-  /* read it back */
+  // /* read it back */
 
-  for (int i = 0; i < 16; i += 2) {
-    int64_t val = external_slave_address[i / 2];
-    B[i] = (val >> 32) & 0xFFFFFFFF;
-    B[i + 1] = val & 0xFFFFFFFF;
-  }
+  // for (int i = 0; i < 16; i += 2) {
+  //   int64_t val = external_slave_address[i / 2];
+  //   B[i] = (val >> 32) & 0xFFFFFFFF;
+  //   B[i + 1] = val & 0xFFFFFFFF;
+  // }
 
-  /* check results */
+  // /* check results */
 
-  for (int i = 0; i < 16; i++) {
-    if (A[i] != B[i]) {
-      printf("[%d] w %d, r %d\n", i, A[i], B[i]);
-      return EXIT_FAILURE;
-    }
-  }
+  // for (int i = 0; i < 16; i++) {
+  //   if (A[i] != B[i]) {
+  //     printf("[%d] w %d, r %d\n", i, A[i], B[i]);
+  //     return EXIT_FAILURE;
+  //   }
+  // }
+  
   printf("Starting DMA Test peripheral:\n");
   printf("DMA Start Address: 0x%lx\n", DMA_START_ADDRESS);
-
+  int testval = 42;
+  int testval2 = 43;
   dma_descriptor first = {
-      .src_addr = 0xCAFEBABE,
+      .src_addr = (uint64_t)&testval,
       .dst_addr = 0xDEADBEEF,
       .next_desc_addr = 0xDEADBABE, // no next descriptor
       .flags = 0x1                  // start the transfer
   };
 
   dma_descriptor second = {
-      .src_addr = 0xDEADBABE,
+      .src_addr = (uint64_t)&testval2,
       .dst_addr = 0xCAFEBABE,
       .next_desc_addr = 0xDEADBEAF, // no next descriptor
       .flags = 0x2                  // start the transfer
@@ -76,8 +78,7 @@ int main(int argc, char *argv[]) {
   printf("Sent descriptor address to DMA: 0x%lx\n", *dma_start_address);
   printf("Sending second descriptor address to DMA: 0x%lx\n", (int64_t)&second);
   *dma_start_address = (int64_t)&second; // start the DMA transfer
-  *dma_start_address = (int64_t)&second; // start the DMA transfer
-  *dma_start_address = (int64_t)&second; // start the DMA transfer
+
   //*dma_start_address = 0x2; // start the DMA transfer
   //*dma_start_address = 0x3; // start the DMA transfer
 
