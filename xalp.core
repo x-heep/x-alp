@@ -34,10 +34,23 @@ filesets:
 
   fpga-zcu104:
     files:
-    - hw/target/fpga/xheep_fpga_support/scripts/zcu104/xilinx_generate_clk_wizard.tcl: {file_type: tclSource}
-    - hw/target/fpga/xheep_fpga_support/scripts/zcu104/xilinx_generate_ddr4_ctrl_wizard.tcl: {file_type: tclSource}
-    - hw/target/fpga/xheep_fpga_support/constraints/zcu104/pin_assign.xdc: {file_type: xdc}
-    - hw/target/fpga/xheep_fpga_support/constraints/zcu104/constraints.xdc: {file_type: xdc}
+    - hw/target/fpga/scripts/zcu104/xilinx_generate_clk_wizard.tcl: {file_type: tclSource}
+    - hw/target/fpga/scripts/zcu104/xilinx_generate_ddr4_ctrl_wizard.tcl: {file_type: tclSource}
+    - hw/target/fpga/constraints/zcu104/pin_assign.xdc: {file_type: xdc}
+    - hw/target/fpga/constraints/zcu104/constraints.xdc: {file_type: xdc}
+
+  fpga-zcu106:
+    files:
+    - hw/target/fpga/scripts/zcu106/xilinx_generate_clk_wizard.tcl: {file_type: tclSource}
+    - hw/target/fpga/scripts/zcu106/xilinx_generate_ddr4_ctrl_wizard.tcl: {file_type: tclSource}
+    - hw/target/fpga/constraints/zcu106/pin_assign.xdc: {file_type: xdc}
+    - hw/target/fpga/constraints/zcu106/constraints.xdc: {file_type: xdc}
+
+  # Sources the board PS wizard when PS_ENABLE is set (--PS_ENABLE)
+  tcl-fpga-ps-utils:
+    files:
+    - hw/target/fpga/scripts/vivado/set_tcl_hooks.tcl
+    file_type: tclSource
 
   xdc-fpga-common:
     files:
@@ -145,15 +158,38 @@ targets:
     - rtl-fpga
     - fpga-zcu104
     - xdc-fpga-common
+    - tcl-fpga-ps-utils
     parameters:
     - SYNTHESIS=true
     - FPGA_SYNTHESIS=true
     - FPGA_ZCU104=true
+    - PS_ENABLE
     tools:
       vivado:
         part: xczu7ev-ffvc1156-2-e
         board_part: xilinx.com:zcu104:part0:1.0
         board_repo_paths: [../../../hw/target/fpga/xheep_fpga_support/board_files/esl_epfl_zcu104_board_files]
+    toplevel: [xilinx_core_v_mcu_wrapper]
+  zcu106:
+    <<: *default_target
+    default_tool: vivado
+    description: ZCU106 Evaluation Board
+    filesets_append:
+    - x-alp
+    - rtl-fpga
+    - fpga-zcu106
+    - xdc-fpga-common
+    - tcl-fpga-ps-utils
+    parameters:
+    - SYNTHESIS=true
+    - FPGA_SYNTHESIS=true
+    - FPGA_ZCU106=true
+    - PS_ENABLE
+    tools:
+      vivado:
+        part: xczu7ev-ffvc1156-2-e
+        board_part: xilinx.com:zcu106:part0:2.6
+        board_repo_paths: [../../../hw/target/fpga/board_files/zcu106]
     toplevel: [xilinx_core_v_mcu_wrapper]
   
   # Static analysis
@@ -267,4 +303,15 @@ parameters:
   FPGA_ZCU104:
     datatype: bool
     paramtype: vlogdefine
+    default: false
+  FPGA_ZCU106:
+    datatype: bool
+    paramtype: vlogdefine
+    default: false
+  PS_ENABLE:
+    datatype: bool
+    paramtype: vlogdefine
+    description: |
+      Drive JTAG/UART/reset from the Zynq PS (remote use). On boards with PL DDR4
+      (zcu104, zcu106) the PS also reaches the DRAM through the MIG SmartConnect.
     default: false
