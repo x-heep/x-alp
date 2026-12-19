@@ -12,10 +12,12 @@ module dma_buffer_unit
     import x_dma_reg_pkg::*;
 //import x_dma_pkg::*;
 #(
-    parameter int  FIFO_DEPTH  = 4,
+    parameter int FIFO_DEPTH = 4,
     // OBI FIFO data types
-    parameter type fifo_req_t  = logic,
-    parameter type fifo_resp_t = logic
+    parameter type fifo_req_t = logic,
+    parameter type fifo_rsp_t = logic,
+    parameter type fifo_data_req_t = logic,
+    parameter type fifo_data_rsp_t = logic
 ) (
     input logic clk_i,
     input logic rst_ni,
@@ -24,23 +26,23 @@ module dma_buffer_unit
 
     input x_dma_reg2hw_t reg2hw_i,
 
-    input fifo_req_t read_buffer_req_i,
-    input fifo_req_t read_addr_buffer_req_i,
-    input fifo_req_t write_buffer_req_i,
+    input fifo_req_t      read_buffer_req_i,
+    input fifo_data_req_t read_addr_buffer_req_i,
+    input fifo_req_t      write_buffer_req_i,
 
-    output fifo_resp_t read_buffer_resp_o,
-    output fifo_resp_t read_addr_buffer_resp_o,
-    output fifo_resp_t write_buffer_resp_o,
+    output fifo_rsp_t      read_buffer_resp_o,
+    output fifo_data_rsp_t read_addr_buffer_resp_o,
+    output fifo_rsp_t      write_buffer_resp_o,
 
-    input  fifo_resp_t hw_fifo_resp_i,
-    output fifo_req_t  hw_fifo_req_o
+    input  fifo_rsp_t hw_fifo_resp_i,
+    output fifo_req_t hw_fifo_req_o
 );
     `include "dma_conf.svh"
 
     logic                           hw_fifo_mode;
 
     fifo_req_t                      read_fifo_req;
-    fifo_resp_t                     read_fifo_resp;
+    fifo_rsp_t                      read_fifo_resp;
 
     logic                           read_buffer_pop;
 
@@ -50,9 +52,11 @@ module dma_buffer_unit
     xalp_fifo_pkg::idma_req_t       read_buffer_output;
 
     dma_buffer_fifos #(
-        .FIFO_DEPTH (FIFO_DEPTH),
-        .fifo_req_t (fifo_req_t),
-        .fifo_resp_t(fifo_resp_t)
+        .FIFO_DEPTH     (FIFO_DEPTH),
+        .fifo_req_t     (fifo_req_t),
+        .fifo_resp_t    (fifo_rsp_t),
+        .fifo_data_req_t(fifo_data_req_t),
+        .fifo_data_rsp_t(fifo_data_rsp_t)
     ) dma_buffer_fifos_i (
         .clk_i,
         .rst_ni,

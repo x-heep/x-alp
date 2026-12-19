@@ -12,10 +12,12 @@
  *       will behave as usual, as well as the processing unit.
  */
 module dma_buffer_fifos #(
-    parameter int  FIFO_DEPTH  = 4,
+    parameter int FIFO_DEPTH = 4,
     // OBI FIFO data types
-    parameter type fifo_req_t  = logic,
-    parameter type fifo_resp_t = logic
+    parameter type fifo_req_t = logic,
+    parameter type fifo_resp_t = logic,
+    parameter type fifo_data_req_t = logic,
+    parameter type fifo_data_rsp_t = logic
 ) (
     input logic clk_i,
     input logic rst_ni,
@@ -24,13 +26,13 @@ module dma_buffer_fifos #(
 
     input logic [3:0] read_fifo_pop_i,
 
-    input fifo_req_t read_fifo_req_i,
-    input fifo_req_t read_addr_fifo_req_i,
-    input fifo_req_t write_fifo_req_i,
+    input fifo_req_t      read_fifo_req_i,
+    input fifo_data_req_t read_addr_fifo_req_i,  //DATA FIFOS
+    input fifo_req_t      write_fifo_req_i,
 
-    output fifo_resp_t read_fifo_resp_o,
-    output fifo_resp_t read_addr_fifo_resp_o,
-    output fifo_resp_t write_fifo_resp_o,
+    output fifo_resp_t     read_fifo_resp_o,
+    output fifo_data_rsp_t read_addr_fifo_resp_o,  //DATA FIFOS
+    output fifo_resp_t     write_fifo_resp_o,
 
     input  fifo_resp_t hw_fifo_resp_i,
     output fifo_req_t  hw_fifo_req_o
@@ -120,13 +122,14 @@ module dma_buffer_fifos #(
     //                             (read_fifo_usage[3] == LastFifoUsage[AddrFifoDepth-1:0]);
     // endgenerate
 
-    /* Generate Read Address Mode FIFOs */
-`ifdef ADDR_MODE_EN
+    /* Generate Read Address Mode FIFOs */  //FIXME this needs to be reformatted
+    //`ifdef ADDR_MODE_EN
 
     /* Read address mode FIFO */
     fifo_v3 #(
         .DEPTH       (FIFO_DEPTH),
-        .FALL_THROUGH(1'b0)
+        .FALL_THROUGH(1'b0),
+        .DATA_WIDTH  ($bits(xalp_fifo_pkg::burst_rsp))
     ) dma_read_addr_fifo_i (
         .clk_i,
         .rst_ni,
@@ -143,15 +146,15 @@ module dma_buffer_fifos #(
 
     assign read_addr_fifo_resp_o.alm_full = (read_addr_fifo_usage == LastFifoUsage[AddrFifoDepth-1:0]);
 
-`else
+    //`else
 
-    /* Tie to 0s the Address mode signals */
-    assign read_addr_fifo_resp_o.full     = 0;
-    assign read_addr_fifo_resp_o.empty    = 0;
-    assign read_addr_fifo_resp_o.alm_full = 0;
-    assign read_addr_fifo_resp_o.data     = '0;
+    // /* Tie to 0s the Address mode signals */
+    // assign read_addr_fifo_resp_o.full     = 0;
+    // assign read_addr_fifo_resp_o.empty    = 0;
+    // assign read_addr_fifo_resp_o.alm_full = 0;
+    // assign read_addr_fifo_resp_o.data     = '0;
 
-`endif
+    //`endif
 
     /* Write FIFO */
     fifo_v3 #(

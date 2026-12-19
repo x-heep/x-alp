@@ -15,12 +15,10 @@ package xalp_fifo_pkg;
     `IDMA_TYPEDEF_OPTIONS_T(options_t, core_v_mcu_pkg::axi_mst_id_t);
     `IDMA_TYPEDEF_REQ_T(idma_req_t, tf_len_t, core_v_mcu_pkg::addr_t, options_t,
                         core_v_mcu_pkg::axi_user_t);
-
     // `IDMA_TYPEDEF_FULL_REQ_T(idma_req_t, core_v_mcu_pkg::axi_mst_id_t, core_v_mcu_pkg::addr_t,
     //                          tf_len_t);
 
     `IDMA_TYPEDEF_FULL_RSP_T(idma_rsp_t, core_v_mcu_pkg::addr_t);
-
     typedef struct packed {
         logic pop;
         logic push;
@@ -35,4 +33,22 @@ package xalp_fifo_pkg;
         idma_req_t data;
     } fifo_rsp_t;
 
+    typedef struct packed {
+        logic [core_v_mcu_pkg::AxiDataWidth-1:0] data;
+        logic last;
+    } burst_rsp;
+
+    typedef struct packed {
+        logic pop;
+        logic push;
+        logic flush;
+        burst_rsp data;
+    } fifo_data_req_t;
+
+    typedef struct packed {
+        logic empty;
+        logic full;
+        logic alm_full;
+        burst_rsp data;
+    } fifo_data_rsp_t;
 endpackage

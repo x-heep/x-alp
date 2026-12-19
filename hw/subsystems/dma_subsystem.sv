@@ -248,6 +248,7 @@ module dma_subsystem (
     end
     ;
 
+
     /* verilator lint_off PINCONNECTEMPTY */
     /* verilator lint_off PINMISSING      */
 
@@ -284,7 +285,9 @@ module dma_subsystem (
         .reg_req_i         (dma_reg_req_i),
         .reg_rsp_o         (dma_reg_rsp_o),
         .midend_bus_req_o_r(bus_req_o_r),
-        .midend_bus_rsp_i_r(bus_rsp_i_r)
+        .midend_bus_rsp_i_r(bus_rsp_i_r),
+        .midend_bus_req_o_w(bus_req_o_w),
+        .midend_bus_rsp_i_w(bus_rsp_i_w)
     );
 
 endmodule

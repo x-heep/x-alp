@@ -3,6 +3,7 @@
 //the read unit is responsibile for reading data from the axi bus
 //after the configuration signal is provided
 
+//TODO add single byte override control
 
 module dma_read_unit_axi
     import x_dma_reg_pkg::*;
@@ -40,12 +41,20 @@ module dma_read_unit_axi
 
     input fifo_rsp_t read_buffer_resp_i,  //buffer response
 
+    output fifo_req_t write_buffer_req_o,  //request a new entry from the write fifo
+
+    input fifo_rsp_t write_buffer_resp_i,  //buffer response
+
+    output fifo_data_req_t read_data_buffer_req_o,  //puts new data burst to the data fifo
+
+    input fifo_data_rsp_t read_data_buffer_resp_i,  //buffer response
+
     output idma_rsp_t              rd_rsp, //to write unit: this is the data read from the memory, to be written to the destination address
     output logic rd_rsp_valid,  //valid signal for write unit
     output logic rd_rsp_ready,
     output logic [63:0] memory_rdata
-
 );
+
     logic inflight;  //request has been issued, 
     idma_req_t read_buffer_output; //current idma request being processed. This is obtained from the read_buffer_resp_i.data
     logic read_buffer_full;
@@ -53,14 +62,37 @@ module dma_read_unit_axi
     logic read_buffer_alm_full;
 
     logic read_buffer_pop;
-    logic read_buffer_push;
+    logic read_buffer_push;  //FIXME, unused
+
+    logic write_buffer_full;
+    logic write_buffer_empty;
+    logic write_buffer_alm_full;
+
+    logic write_buffer_pop;  //FIXME, unused
+    logic write_buffer_push;
+
+    logic isUnitStall;
+
+    logic data_buffer_full;
+    logic data_buffer_empty;
+    logic data_buffer_alm_full;
+
+    logic data_buffer_pop;  //FIXME, unused  
+    logic data_buffer_push;
 
     assign read_buffer_empty = read_buffer_resp_i.empty;  //no data in fifo. Stay idle
     assign read_buffer_full = read_buffer_resp_i.full; //signal to indicate the fifo is full, so that we can stop pushing new requests into it
     assign read_buffer_alm_full = read_buffer_resp_i.alm_full; //next push will make the fifo full, so that we can stop pushing new requests into it
-    //assign read_buffer_output = read_buffer_resp_i.data;  //this has 1 cc delay, remember that 
-    //data is updated 1 cc from now
 
+    assign write_buffer_empty = write_buffer_resp_i.empty;  //no data in fifo. Stay idle
+    assign write_buffer_full = write_buffer_resp_i.full;  //signal to indicate the fifo is
+    assign write_buffer_alm_full = write_buffer_resp_i.alm_full; //next push will make the fifo full, so that we can stop pushing new requests into it
+
+    assign data_buffer_empty = read_data_buffer_resp_i.empty;  //no data in fifo. Stay idle
+    assign data_buffer_full = read_data_buffer_resp_i.full;  //signal to indicate the data_buffer_ fifo is full
+    assign data_buffer_alm_full = read_data_buffer_resp_i.alm_full; //next push will make the fifo full, so that we can stop pushing new requests into it
+
+    assign isUnitStall = read_buffer_empty || write_buffer_full || data_buffer_full;  //stall if there is no data to process or if the write buffer is full
 
     //FSM state definition. Either read or IDLE. Idea is to send forward
     //memory response via idma_rsp_t as soon as it gets back from memory, without caring for the order. Mid-end will re-order/ 
@@ -85,7 +117,7 @@ module dma_read_unit_axi
         dma_read_unit_n_state = dma_read_unit_state;
         case (dma_read_unit_state)
             DMA_READ_UNIT_IDLE: begin
-                if (!read_buffer_empty) begin  //FIFO not empty: at least one entry
+                if (!isUnitStall) begin  //FIFO not empty: at least one entry, and write ditto
                     dma_read_unit_n_state = DMA_READ_UNIT_ON_PENDING;
                     //pop data from the fifo
                     //read_buffer_req_o.pop = 1'b1; //pop data from the fifo
@@ -106,7 +138,7 @@ module dma_read_unit_axi
 
             DMA_READ_UNIT_WAIT_FOR_RESPONSE: begin
                 if (bus_rsp_i_r.r_valid && bus_rsp_i_r.r.last) begin
-                    if (!read_buffer_empty) begin
+                    if (!isUnitStall) begin
                         dma_read_unit_n_state = DMA_READ_UNIT_ON_PENDING;  //process next request
                     end else begin
                         dma_read_unit_n_state = DMA_READ_UNIT_IDLE;
@@ -125,16 +157,51 @@ module dma_read_unit_axi
 
     assign read_buffer_output = !read_buffer_empty ? read_buffer_resp_i.data : '0;
 
-    always_comb begin : proc_read_buffer_req
-        if (dma_read_unit_state == DMA_READ_UNIT_ON_PENDING && !read_buffer_empty && bus_rsp_i_r.ar_ready) begin  //syncrhonys update: the empty flag is reset on cc
-            read_buffer_req_o.push  = 1'b0;  //Consume data
-            read_buffer_req_o.pop   = 1'b1;  //Consume data, this will move the pointer in 1 cc
+    assign rd_rsp_valid = bus_rsp_i_r.r_valid && inflight && bus_req_o_r.r_ready;  //added check for bus_req_o_r.r_valid : case where we have filled the data
+    //buffer and the transaction is stopped
+
+    assign memory_rdata = rd_rsp_valid ? bus_rsp_i_r.r.data : '0;
+
+    //main idea: not consume any more idma_req_t from the read_buffer_resp_i until
+    //the current request is completed -> this is to wait for r.last signal
+    //to be asserted 
+
+    //always_comb
+
+
+    assign inflight = (dma_read_unit_state == DMA_READ_UNIT_WAIT_FOR_RESPONSE);  //inflight is true when we are waiting for a response and the last signal is not asserted
+
+    always_comb begin : proc_read_write_buffer_req
+
+
+        if (dma_read_unit_state == DMA_READ_UNIT_ON_PENDING && !isUnitStall && bus_rsp_i_r.ar_ready) begin  //syncrhonys update: the empty flag is reset on cc
+            read_buffer_req_o.push = 1'b0;  //Consume data
+            read_buffer_req_o.pop = 1'b1;  //Consume data, this will move the pointer in 1 cc
             read_buffer_req_o.flush = 1'b0;
-            //read_buffer_req_o.data = '0; removed to avoid multi driven
+
+            write_buffer_req_o.data = read_buffer_output;  //push data to the write buffer
+            write_buffer_req_o.push = 1'b1;  //push data to the write buffer
+
+            read_data_buffer_req_o.data.data = '0;  //no data to push to the data buffer yet
+            read_data_buffer_req_o.data.last = 1'b0;  //no data to push
+            read_data_buffer_req_o.push = 1'b0;  //no data to push
+
         end else begin  //either we have a new request or we don't: stop consuming
-            read_buffer_req_o.push  = 1'b0;
-            read_buffer_req_o.pop   = 1'b0;
-            read_buffer_req_o.flush = 1'b0;
+            read_buffer_req_o.push           = 1'b0;
+            read_buffer_req_o.pop            = 1'b0;
+            read_buffer_req_o.flush          = 1'b0;
+
+            write_buffer_req_o.data          = '0;
+            write_buffer_req_o.push          = 1'b0;
+
+            read_data_buffer_req_o.data.data = '0;
+            read_data_buffer_req_o.data.last = 1'b0;
+            read_data_buffer_req_o.push      = 1'b0;
+        end
+        if (dma_read_unit_state == DMA_READ_UNIT_WAIT_FOR_RESPONSE && !data_buffer_full) begin
+            read_data_buffer_req_o.data.data = bus_rsp_i_r.r.data;  //push data to the data buffer
+            read_data_buffer_req_o.data.last = bus_rsp_i_r.r.last;  //push data to the data buffer
+            read_data_buffer_req_o.push      = rd_rsp_valid;  //push data
         end
         ;
     end
@@ -159,14 +226,13 @@ module dma_read_unit_axi
         bus_req_o_r.aw_valid  = 1'b0;
         bus_req_o_r.w_valid   = 1'b0;
         bus_req_o_r.b_ready   = 1'b0;
-
         // Generate AXI read request when in the ON_PENDING state
-        if (dma_read_unit_state == DMA_READ_UNIT_ON_PENDING) begin //TODO add checks that current request is not already processed
+        if (dma_read_unit_state == DMA_READ_UNIT_ON_PENDING) begin
             bus_req_o_r.ar.id = read_buffer_output.opt.axi_id;  // AXI ID from idma_req_t
             bus_req_o_r.ar.addr = read_buffer_output.src_addr;  // Source address from idma_req_t
 
             bus_req_o_r.ar.len = read_buffer_output.length[7:0];  // Burst length from idma_req_t. How many beats to TRANSFER?
-            bus_req_o_r.ar.size = 3'b011;  // HOW MANY BYTES PER BURST? 
+            bus_req_o_r.ar.size = 3'b011;  // HOW MANY BYTES PER BURST? //TODO Not hard-wire this
 
             bus_req_o_r.ar.burst = read_buffer_output.opt.src.burst;  // Burst type from idma_req_t
             bus_req_o_r.ar.lock = read_buffer_output.opt.src.lock;  // Lock type from idma_req_t
@@ -180,7 +246,6 @@ module dma_read_unit_axi
             bus_req_o_r.r_ready = 1'b1;  // Ready to accept data 
 
             //TODO this block is problematic. Why? 
-
             // Handle AXI read response
             // if (bus_rsp_i_r.r_valid) begin
             //     //bus_req_o_r.r_ready = 1'b1;  // Ready to accept data
@@ -197,13 +262,18 @@ module dma_read_unit_axi
             // end
         end
         if (dma_read_unit_state == DMA_READ_UNIT_WAIT_FOR_RESPONSE) begin
-            bus_req_o_r.r_ready = 1'b1;  // Ready to accept data
+            //Handle the case where both read data fifo or write data fifo are full.
+            //we need to stall the read unit until fifos are empty
+            if (!data_buffer_full && !write_buffer_full) begin
+                bus_req_o_r.r_ready = 1'b1;  // Ready to accept data
+            end else begin
+                bus_req_o_r.r_ready = 1'b0;  // Not ready to accept data
+            end
 
-            // When waiting for response and valid data is received
-            //rd_rsp_valid = 1'b1;  // Send valid data to the write unit
-            //rd_rsp_ready = 1'b1;  // Read unit is ready to accept data
-            //memory_rdata = bus_rsp_i_r.r.data;  // Pass the data to the mid-end
-            //rd_rsp       = read_buffer_output;  // Forward the request data
+            //bus_req_o_r.r_ready = 1'b1;  // Ready to accept data
+
+
+
         end else begin
             //rd_rsp_valid = 1'b0;
             //rd_rsp_ready = 1'b0;
@@ -213,6 +283,12 @@ module dma_read_unit_axi
         ;
 
     end
+
+
+    //Error handling logic:
+    // always_comb begin : proc_error_handling
+    //     // Default values for error handling signals
+
 
 
 
