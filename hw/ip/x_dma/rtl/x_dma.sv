@@ -44,21 +44,27 @@ module x_dma #(
     logic rd_rsp_ready;  // write unit -> read unit
     logic [63:0] memory_rdata_o;
 
+    logic wr_done_o;
+
+
     assign midend_bus_req_o_r = bus_req_backend_r;
     assign bus_rsp_backend_r  = midend_bus_rsp_i_r;
 
-    // x_dma_reg2hw_t reg2hw; //software to hardware register interface
-    // x_dma_hw2reg_t hw2reg; //hardware to software register interface
+    x_dma_reg_pkg::x_dma_reg2hw_t reg2hw;  //software to hardware register interface
+    x_dma_reg_pkg::x_dma_hw2reg_t hw2reg;  //hardware to software register interface
+
+    assign hw2reg.status.transfer_done.d = wr_done_o;  //write unit -> software register interface
+
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (!rst_ni) begin
             //reg_rsp_o <= '0;
         end else begin
         end
     end
-    assign reg_rsp_o.ready = '1;  //ready signal for software to hardware register interface
-    //assign reg_rsp_o.valid = '1;  //valid signal for software to hardware register interface
-    //assign reg_rsp_o.addr = reg_req_i.addr; //addr signal for software to hardware register interface
-    assign reg_rsp_o.rdata = reg_req_i.wdata; //data signal for software to hardware register interface
+    // assign reg_rsp_o.ready = '1;  //ready signal for software to hardware register interface
+    // //assign reg_rsp_o.valid = '1;  //valid signal for software to hardware register interface
+    // //assign reg_rsp_o.addr = reg_req_i.addr; //addr signal for software to hardware register interface
+    // assign reg_rsp_o.rdata = reg_req_i.wdata; //data signal for software to hardware register interface
 
     //Simulate the push/pop of idma_requests from the backend
     always_comb begin
@@ -213,53 +219,22 @@ module x_dma #(
         .read_unit_valid(rd_rsp_valid),  // Valid beat from the read unit
         .rd_rsp_ready(rd_rsp_ready),  // Write unit accepts the beat (backpressure
         .memory_rdata(memory_rdata_o),  // Data from the read unit
-        .wr_done_o(),  // pulse when the last burst of a 1D request got its B response
+        .wr_done_o(wr_done_o),  // pulse when the last burst of a 1D request got its B response
         .wr_err_o()  // valid with wr_done_o: a burst got SLV
     );
 
-    //     module dma_read_unit_axi
-    //     import x_dma_reg_pkg::*;
-    //     import axi_pkg::*;
-    //     import xalp_fifo_pkg::*;
-    // #(
-    //     parameter int unsigned AxiDataWidth = 64,
-    //     parameter int unsigned AxiAddrWidth = 32,
-    //     parameter int unsigned AxiIdWidth   = 4,
-    //     parameter type         axi_req_t    = logic,
-    //     parameter type         axi_rsp_t    = logic,
-    //     parameter type         idma_req_t   = logic,
-    //     parameter type         idma_rsp_t   = logic
-    // ) (
-    //     input logic clk_i,
-    //     input logic rst_ni,
-
-    //     //------------------------------------------------------------------------
-    //     // AXI bus interface (Master Read)
-    //     //------------------------------------------------------------------------
-    //     // AXI bus Request Master Read
-    //     output core_v_mcu_pkg::axi_mst_req_t bus_req_o_r,  //this is a master read!
-    //     // AXI bus response Master Read
-    //     input  core_v_mcu_pkg::axi_mst_rsp_t bus_rsp_i_r,
-
-    //     //to mid-end: using IDMA data structs
-    //     // ------------------------------------------------------------------------
-    //     // Read Unit: receives 1D read request (idma_req_t), returns 1D read response (idma_rsp_t)
-    //     // ------------------------------------------------------------------------
-    //     // input idma_req_t              rd_req;
-    //     // input logic                   rd_req_valid;
-    //     // input logic                   rd_req_ready;
-
-    //     output fifo_req_t read_buffer_req_o,  //request a new entry from the read fifo
-
-    //     input fifo_resp_t read_buffer_resp_i,  //buffer response
-
-    //     output idma_rsp_t              rd_rsp, //to write unit: this is the data read from the memory, to be written to the destination address
-    //     output logic rd_rsp_valid,  //valid signal for write unit
-    //     output logic rd_rsp_ready,
-
-    //     output logic [63:0] memory_rdata
-
-    // );
+    x_dma_reg_top #(
+        .reg_req_t(reg_req_t),
+        .reg_rsp_t(reg_rsp_t)
+    ) x_dma_reg_top_i (
+        .clk_i    (clk_i),
+        .rst_ni   (rst_ni),
+        .reg_req_i(reg_req_i),
+        .reg_rsp_o(reg_rsp_o),
+        .reg2hw   (reg2hw),
+        .hw2reg   (hw2reg),
+        .devmode_i(1'b1)
+    );
 
 endmodule
 ;

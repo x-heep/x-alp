@@ -5,7 +5,7 @@
 **                                                                         **
 ** project  : x-alp                                                        **
 ** filename : x_dma_structs.h                                 **
-** date     : 19/12/2026                                                      **
+** date     : 20/12/2026                                                      **
 **                                                                         **
 *****************************************************************************
 **                                                                         **
@@ -16,7 +16,7 @@
 
 /**
  * @file   x_dma_structs.h
- * @date   19/12/2026
+ * @date   20/12/2026
  * @brief  Contains structs for every register
  *
  * This file contains the structs of the registes of the peripheral.
@@ -57,8 +57,6 @@ typedef struct {
 
   uint32_t DST_PTR; /*!< Output data pointer (word aligned)*/
 
-  uint32_t ADDR_PTR; /*!< Addess data pointer (word aligned)*/
-
   uint32_t SIZE_D1; /*!< Number of elements to copy from, defined with respect to the first dimension - Once a value is
                        written, the copy starts*/
 
@@ -74,9 +72,6 @@ typedef struct {
 
   uint32_t DST_PTR_INC_D2; /*!< Increment the D2 destination pointer every time a word is copied*/
 
-  uint32_t SLOT; /*!< The DMA will wait for the signal    connected to the selected trigger_slots to be high    on the
-                    read and write side respectively*/
-
   uint32_t SRC_DATA_TYPE; /*!< Width/type of the source data to transfer*/
 
   uint32_t DST_DATA_TYPE; /*!< Width/type of the destination data to transfer*/
@@ -85,8 +80,6 @@ typedef struct {
                         type)*/
 
   uint32_t MODE; /*!< Set the operational mode of the DMA*/
-
-  uint32_t HW_FIFO_EN; /*!< Enable the HW FIFO mode*/
 
   uint32_t DIM_CONFIG; /*!< Set the dimensionality of the DMA*/
 
@@ -109,10 +102,6 @@ typedef struct {
   uint32_t TRANSACTION_IFR; /*!< Interrupt Flag Register for transactions*/
 
   uint32_t WINDOW_IFR; /*!< Interrupt Flag Register for windows*/
-
-  uint32_t HW_CONFIG_MODE; /*!< Hardware configuration mode*/
-
-  uint32_t SLOT_WAIT_COUNTER; /*!< A counter to wait before submitting the next req when using slots*/
 
 } x_dma;
 

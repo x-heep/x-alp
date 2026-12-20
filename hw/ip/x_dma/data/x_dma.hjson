@@ -22,14 +22,6 @@
         { bits: "31:0", name: "PTR_OUT", desc: "Output data pointer (word aligned)" }
       ]
     }
-    { name:     "ADDR_PTR"
-      desc:     "Addess data pointer (word aligned)"
-      swaccess: "rw"
-      hwaccess: "hrw"
-      fields: [
-        { bits: "31:0", name: "PTR_ADDR", desc: "Address data pointer (word aligned) - used only in Address mode" }
-      ]
-    }
     { name:     "SIZE_D1"
       desc:     "Number of elements to copy from, defined with respect to the first dimension - Once a value is written, the copy starts"
       swaccess: "rw"
@@ -58,7 +50,7 @@
       resval:   1
       fields: [
         { bits: "0", name: "READY", desc: "Transaction is done"}
-        { bits: "1", name: "WINDOW_DONE", desc: "set if DMA is copying second half"}
+        { bits: "1", name: "TRANSFER_DONE", desc: "DMA channel has finished transfering"}
       ]
     }
     { name:     "SRC_PTR_INC_D1"
@@ -108,22 +100,6 @@
           name: "INC"
           desc: "Destination pointer d2 increment"
           resval:4
-        }
-      ]
-    }
-    { name:     "SLOT"
-      desc:     '''The DMA will wait for the signal
-                   connected to the selected trigger_slots to be high
-                   on the read and write side respectively'''
-      swaccess: "rw"
-      hwaccess: "hrw"
-      resval:   0
-      fields: [
-        { bits: "15:0", name: "RX_TRIGGER_SLOT"
-          desc: "Slot selection mask"
-        }
-        { bits: "31:16", name: "TX_TRIGGER_SLOT"
-          desc: "Slot selection mask"
         }
       ]
     }
@@ -192,15 +168,6 @@
             { value: "3", name: "SUBADDRESS_MODE", desc: "Implements transferring of data when SRC_PTR is fixed and related to a peripheral"}
           ]
         }
-      ]
-    }
-    { name:     "HW_FIFO_EN"
-      desc:     '''Enable the HW FIFO mode'''
-      swaccess: "rw"
-      hwaccess: "hrw"
-      resval:   0
-      fields: [
-        { bits: "0", name: "HW_FIFO_MODE", desc: "Mode for exploting external stream accelerators"}
       ]
     }
     { name:     "DIM_CONFIG"
@@ -309,24 +276,6 @@
       resval:        0
       fields: [
         { bits: "0", name: "FLAG", desc: "Set for window done interrupt" }
-      ]
-    }
-    { name:    "HW_CONFIG_MODE"
-      desc:    '''Hardware configuration mode'''
-      swaccess: "rw"
-      hwaccess: "hro"
-      resval:        0
-      fields: [
-        { bits: "0", name: "HW_CONFIG_MODE", desc: "Whether the registers are configured in HW (1) or SW (0, default)" }
-      ]
-    }
-    { name:    "SLOT_WAIT_COUNTER"
-      desc:    '''A counter to wait before submitting the next req when using slots'''
-      swaccess: "rw"
-      hwaccess: "hrw"
-      resval:        0
-      fields: [
-        { bits: "7:0", name: "SLOT_WAIT_COUNTER", desc: "A counter to wait before submitting the next req when using slots"}
       ]
     }
   ]

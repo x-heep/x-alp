@@ -93,7 +93,7 @@ module dma_buffer_unit
         .read_buffer_output_o(read_buffer_output)
     );
 
-    assign hw_fifo_mode                = reg2hw_i.hw_fifo_en.q;
+    assign hw_fifo_mode                = '0;  //TODO hw_fifo needs to be removed
 
     /* Due to the read FIFOs structure, thie pop signal is actually overridden by read_fifo_pop */
     assign read_fifo_req.pop           = 1'b0;

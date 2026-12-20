@@ -94,6 +94,8 @@ module dma_write_unit_axi
 
     assign inflight = (dma_write_unit_state == DMA_WRITE_UNIT_WAIT_FOR_COMPLETION && !bus_rsp_i_w.b_valid);
 
+    assign wr_done_o = (dma_write_unit_state == DMA_WRITE_UNIT_WAIT_FOR_COMPLETION && bus_rsp_i_w.b_valid);
+
     //fifo: either we have a valid beat, or all 0s: in case of valid beat, check whenever that one is r.last or no
 
     assign write_buffer_empty = write_buffer_resp_i.empty;
@@ -160,23 +162,6 @@ module dma_write_unit_axi
                     //Stay here until we popped data from the read data queue
                     dma_write_unit_n_state = DMA_WRITE_UNIT_WAIT_FOR_COMPLETION;
                 end
-
-
-                // if(!read_data_buffer_output.last && bus_rsp_i_w.b_valid) begin //this also handles the case where
-                //     //the data_buffer is full: stay here until the writes free up data
-                //     if (bus_rsp_i_w.w_ready) begin
-                //         dma_write_unit_n_state = DMA_WRITE_UNIT_WAIT_FOR_COMPLETION;
-                //     end
-                // end else begin
-                //     //transaction is done. last is asserted, and next state is either
-                //     //idle if no transaction are pending or accepted if 
-                //     if (!isUnitStall) begin
-                //         dma_write_unit_n_state = DMA_WRITE_UNIT_ON_ACCEPTED;
-                //     end else begin
-                //         dma_write_unit_n_state = DMA_WRITE_UNIT_IDLE;
-                //     end
-                //     ;
-                // end
             end
             default: begin
                 dma_write_unit_n_state = DMA_WRITE_UNIT_IDLE;
