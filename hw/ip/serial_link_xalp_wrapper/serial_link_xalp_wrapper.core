@@ -1,0 +1,22 @@
+CAPI=2:
+name: "x-alp:ip:serial_link_xalp_wrapper"
+
+filesets:
+    rtl:
+        depend:
+        - pulp-platform.org:serial_link:serial_link
+        - x-heep:x-alp:core-v-mcu
+        files:
+        - rtl/serial_link_minimum_axi_pkg.sv
+        - rtl/serial_link_xalp_wrapper.sv
+        file_type: systemVerilogSource
+    verilator_waiver:
+        files:
+        - serial_link_xalp_wrapper.vlt
+        file_type: vlt
+
+targets:
+  default:
+    filesets : 
+    - rtl
+    - tool_verilator ? (verilator_waiver)

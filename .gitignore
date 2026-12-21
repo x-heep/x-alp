@@ -64,3 +64,6 @@ hw/fpga/scripts/generate_sram.tcl
 
 # Sphinx apidoc output
 docs/source/Configuration/xheep_gen/
+
+# Environment set script
+scripts/env.sh
