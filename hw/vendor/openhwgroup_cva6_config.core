@@ -1,0 +1,17 @@
+CAPI=2:
+name : openhwgroup.org::cva6_config_pkg_base
+
+# config_pkg of CVA6 on its own: the configuration package of the system
+# (cva6_config_pkg, openhwgroup.org::cva6_config) uses it, and CVA6 uses that
+# one, so config_pkg cannot stay in openhwgroup.org::cva6.
+
+filesets:
+  rtl:
+    files:
+      - openhwgroup/cva6/core/include/config_pkg.sv
+    file_type : systemVerilogSource
+
+targets:
+  default:
+    filesets:
+    - "!target_format ? (!target_lint ? (rtl))"
