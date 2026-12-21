@@ -55,20 +55,20 @@ module tb_top;
     // -------
     // Signals
     // -------
-    logic        clk;
-    logic        rst_n;
-    logic        rtc;
-    logic [ 1:0] boot_mode;
-    logic        sim_jtag_enable;
-    logic        jtag_tdo;
-    logic [31:0] exit_value;
-    logic        exit_valid;
-    logic        vcd_trigger;
+    logic                   clk;
+    logic                   rst_n;
+    logic                   rtc;
+    logic            [ 1:0] boot_mode;
+    logic                   sim_jtag_enable;
+    logic                   jtag_tdo;
+    logic            [31:0] exit_value;
+    logic                   exit_valid;
+    logic                   vcd_trigger;
 
-    longint unsigned cycle_cnt;
-    longint unsigned max_cycles;
-    bit              run_all;
-    bit              verbose;
+    longint unsigned        cycle_cnt;
+    longint unsigned        max_cycles;
+    bit                     run_all;
+    bit                     verbose;
 
     // ---------------
     // Clock and reset
@@ -112,14 +112,14 @@ module tb_top;
         vcd_dumping = 1'b0;
         void'($value$plusargs("vcd_mode=%d", vcd_mode));
         case (vcd_mode)
-            VCD_MODE_OFF: $display("[TB] waveform dump: off");
+            VCD_MODE_OFF:  $display("[TB] waveform dump: off");
             VCD_MODE_ON: begin
                 $display("[TB] waveform dump: whole run -> waveform.vcd");
                 $dumpfile("waveform.vcd");
                 $dumpvars(0, u_testharness);
             end
             VCD_MODE_TRIG: $display("[TB] waveform dump: triggered by the firmware");
-            default: $fatal(1, "[TB] vcd_mode must be 0, 1 or 2, got %0d", vcd_mode);
+            default:       $fatal(1, "[TB] vcd_mode must be 0, 1 or 2, got %0d", vcd_mode);
         endcase
     end
 
@@ -172,9 +172,16 @@ module tb_top;
     // Firmware loader
     // ---------------
     import "DPI-C" function int tb_elf_read(input string filename);
-    import "DPI-C" function int tb_elf_next_section(output longint addr, output longint len);
-    import "DPI-C" function int tb_elf_read_chunk(input longint base, input longint offset,
-                                                  output byte data[], input longint len);
+    import "DPI-C" function int tb_elf_next_section(
+        output longint addr,
+        output longint len
+    );
+    import "DPI-C" function int tb_elf_read_chunk(
+        input  longint base,
+        input  longint offset,
+        output byte    data  [],
+        input  longint len
+    );
 
     // Must match SectionChunkLength in tb_util.svh (tb_loadChunk's array size).
     localparam int unsigned CHUNK_LEN = 256;
@@ -198,37 +205,43 @@ module tb_top;
         kind = (dot < 0) ? "" : binary.substr(dot + 1, n - 5);
         if (kind == "spm") return MEM_SPM;
         if (kind == "dram") return MEM_DRAM;
-        $fatal(1, "[TB] cannot tell the memory from '%s': name it <name>.spm.elf or <name>.dram.elf",
+        $fatal(1,
+               "[TB] cannot tell the memory from '%s': name it <name>.spm.elf or <name>.dram.elf",
                binary);
     endfunction
 
     // Same flow as TbSimCtrl::PreExec(): every loadable section, in chunks,
     // through the testharness' tb_loadChunk.
     task automatic preload(input string file, input bit mem_type);
-        longint      sec_addr;
-        longint      sec_len;
-        longint      chunk_len;
-        byte         chunk     [CHUNK_LEN];
+        longint          sec_addr;
+        longint          sec_len;
+        longint          chunk_len;
+        byte             chunk        [CHUNK_LEN];
         longint unsigned tb_chunk_len;
-        int unsigned n_bytes;
+        int unsigned     n_bytes;
 
         u_testharness.tb_get_section_chunk_length(tb_chunk_len);
         if (tb_chunk_len != CHUNK_LEN)
-            $fatal(1, "[TB] CHUNK_LEN %0d != SectionChunkLength %0d in tb_util.svh", CHUNK_LEN,
-                   tb_chunk_len);
+            $fatal(
+                1,
+                "[TB] CHUNK_LEN %0d != SectionChunkLength %0d in tb_util.svh",
+                CHUNK_LEN,
+                tb_chunk_len
+            );
 
         if (tb_elf_read(file) != 0) $fatal(1, "[TB] cannot read ELF '%s'", file);
 
         n_bytes = 0;
-        while (tb_elf_next_section(sec_addr, sec_len)) begin
+        while (tb_elf_next_section(
+            sec_addr, sec_len
+        )) begin
             if (verbose) $display("[TB] loading section @ 0x%0h, %0d bytes", sec_addr, sec_len);
             for (longint i = 0; i < sec_len; i += CHUNK_LEN) begin
                 chunk_len = (sec_len - i < CHUNK_LEN) ? sec_len - i : CHUNK_LEN;
                 foreach (chunk[j]) chunk[j] = 8'h00;  // a short last chunk is zero-padded
                 if (tb_elf_read_chunk(sec_addr, i, chunk, chunk_len) != 0)
                     $fatal(1, "[TB] cannot read section @ 0x%0h of '%s'", sec_addr, file);
-                u_testharness.tb_loadChunk(mem_type, 32'(sec_addr + i), chunk,
-                                           32'(chunk_len));
+                u_testharness.tb_loadChunk(mem_type, 32'(sec_addr + i), chunk, 32'(chunk_len));
             end
             n_bytes += sec_len;
         end
@@ -284,8 +297,9 @@ module tb_top;
             $display("[TB] %t: force boot @ 0x%0h", $time, entry);
         end else begin
             sim_jtag_enable = 1'b1;
-            $display("[TB] %t: waiting for OpenOCD on port 4567 (tb/core-v-mcu-xheep-programmer.cfg)",
-                     $time);
+            $display(
+                "[TB] %t: waiting for OpenOCD on port 4567 (tb/core-v-mcu-xheep-programmer.cfg)",
+                $time);
         end
     end
 
@@ -314,7 +328,8 @@ module tb_top;
 
     always @(posedge clk) begin : exit_check
         if (rst_n && exit_valid) begin
-            if (exit_value == 0) $display("[TB] %t: EXIT SUCCESS after %0d cycles", $time, cycle_cnt);
+            if (exit_value == 0)
+                $display("[TB] %t: EXIT SUCCESS after %0d cycles", $time, cycle_cnt);
             else $error("[TB] %t: EXIT FAILURE, exit code %0d", $time, exit_value);
             $finish(1);
         end

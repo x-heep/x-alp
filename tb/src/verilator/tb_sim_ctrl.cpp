@@ -46,9 +46,12 @@ unsigned int TbSimCtrl::ParseVcdMode() {
   std::string arg = utils_->getCmdOption(utils_->argc, utils_->argv, "+vcd_mode=");
   unsigned int mode = VCD_MODE_OFF;
   if (!arg.empty()) {
-    if (arg == "0") mode = VCD_MODE_OFF;
-    else if (arg == "1") mode = VCD_MODE_ON;
-    else if (arg == "2") mode = VCD_MODE_TRIG;
+    if (arg == "0")
+      mode = VCD_MODE_OFF;
+    else if (arg == "1")
+      mode = VCD_MODE_ON;
+    else if (arg == "2")
+      mode = VCD_MODE_TRIG;
     else {
       TB_ERR("vcd_mode must be 0, 1 or 2, got '%s'", arg.c_str());
       exit(EXIT_FAILURE);

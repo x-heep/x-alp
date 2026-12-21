@@ -14,10 +14,14 @@ static TbElfLoader elf_loader;
 extern "C" {
 
 // 0 on success
-int tb_elf_read(const char *filename) { return elf_loader.read_elf(filename); }
+int tb_elf_read(const char *filename) {
+  return elf_loader.read_elf(filename);
+}
 
 // 1 while there is a section left, 0 after the last one
-int tb_elf_next_section(long long *addr, long long *len) { return elf_loader.get_section(addr, len); }
+int tb_elf_next_section(long long *addr, long long *len) {
+  return elf_loader.get_section(addr, len);
+}
 
 // Copy len bytes at base+offset into buf; 0 on success
 int tb_elf_read_chunk(long long base, long long offset, const svOpenArrayHandle buf, long long len) {
