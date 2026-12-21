@@ -6,7 +6,6 @@ filesets:
   subsystems_rtl:
     file_type: systemVerilogSource
     files:
-      - subsystems/memory_subsystem.sv
       - subsystems/cpu_subsystem.sv
       - subsystems/bus_subsystem.sv
       - subsystems/bootrom_subsystem.sv
