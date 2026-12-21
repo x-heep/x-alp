@@ -29,9 +29,13 @@ static inline void vcd_set(uint32_t on) {
 }
 
 // Start dumping waveforms (opens a new waveform-<n> file)
-static inline void vcd_enable(void) { vcd_set(1); }
+static inline void vcd_enable(void) {
+  vcd_set(1);
+}
 
 // Stop dumping waveforms (closes the current file)
-static inline void vcd_disable(void) { vcd_set(0); }
+static inline void vcd_disable(void) {
+  vcd_set(0);
+}
 
 #endif // SIM_VCD_H_
