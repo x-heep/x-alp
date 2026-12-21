@@ -40,6 +40,9 @@ filesets:
       - "target_synth ? (pulp-platform.org::axi)"
       - "target_synth ? (pulp-platform.org::common_cells)"
       - "target_synth ? (pulp-platform.org::register_interface)"
+      - "tool_modelsim ? (pulp-platform.org::axi)"
+      - "tool_modelsim ? (pulp-platform.org::common_cells)"
+      - "tool_modelsim ? (pulp-platform.org::register_interface)"
 
 targets:
   default:

@@ -8,6 +8,8 @@ filesets:
     - src/testharness.sv
     - src/verilator/tb_util.svh: {is_include_file: true, include_path: src/verilator} 
     file_type: systemVerilogSource
+    depend:
+    - x-heep:x-alp:core-v-mcu:0.0.1
 
   verilator_tb_waivers:
     file_type: vlt
@@ -25,6 +27,11 @@ filesets:
   systemverilog_only_uart:
     files:
     - ../hw/vendor/lowrisc_opentitan/hw/dv/dpi/uartdpi/uartdpi.sv
+    file_type: systemVerilogSource
+
+  questasim_tb:
+    files:
+    - src/questasim/tb_top.sv
     file_type: systemVerilogSource
 
   verilator_tb:
@@ -48,7 +55,8 @@ targets:
   default:
     filesets:
     - testbench
+    - "!target_format ? (uartdpi)"
+    - "!target_format ? (simjtag_dpi)"
     - tool_verilator ? (verilator_tb_waivers)
     - tool_verilator ? (verilator_tb)
-    - tool_verilator ? (uartdpi)
-    - tool_verilator ? (simjtag_dpi)
+    - tool_modelsim ? (questasim_tb)

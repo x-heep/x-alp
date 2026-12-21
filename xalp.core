@@ -13,6 +13,11 @@ filesets:
   testbench:
     depend:
       - x-heep:x-alp:tb:0.0.1
+
+  questasim_scripts:
+    files:
+    - tb/scripts/compile_questa_dpi.sh
+    file_type: user
     
   rtl-fpga:
     files:
@@ -56,9 +61,15 @@ targets:
     <<: *default_target
     filesets_append:
     - testbench
+    - tool_modelsim ? (questasim_scripts)
     description: RTL simulation
     default_tool: verilator
-    toplevel: testharness
+    toplevel:
+    - tool_modelsim ? (tb_top)
+    - "!tool_modelsim ? (testharness)"
+    hooks:
+      pre_build:
+      - tool_modelsim ? (compile_questa_dpi)
     parameters:
     - USE_JTAG_DPI
     - DRAM_LATENCY=3
@@ -70,7 +81,22 @@ targets:
     - BINARY
     - BOOTMODE
     - HPDCACHE_ASSERT_OFF
+    - tool_modelsim ? (verbose)
+    - vcd_mode
+    - tool_modelsim ? (ENTRY)
     tools:
+      modelsim:
+        vlog_options:
+        - -timescale 1ns/1ps
+        - -suppress vlog-2583
+        - -suppress vlog-2577
+        - -suppress vlog-2720
+        - -define MODELSIM
+        vsim_options:
+        - -sv_lib uartdpi
+        - -sv_lib librbs
+        - -sv_lib tb_elf
+        - -voptargs=+acc=npr
       verilator:
         mode: cc
         verilator_options:
@@ -192,12 +218,15 @@ parameters:
     paramtype: cmdlinearg
   trace:
     datatype: str
-    description: If 'true', generate simulation waves dump.
-    default: "true"
+    description: If 'true', dump the whole run (same as vcd_mode=1). Kept for compatibility.
+    default: "false"
     paramtype: cmdlinearg
   vcd_mode:
     datatype: int
-    description: "VCD dump mode: 0 (no dump) | 1 (always active) | 2 (triggered by GPIO 0)"
+    description: |
+      Waveform dump (Verilator: FST, QuestaSim: VCD). 0: never | 1: whole run
+      (waveform.*) | 2: only while the firmware enables it with vcd_enable()/
+      vcd_disable() from sw/device/lib/sim/vcd.h (one waveform-<n>.* per window).
     default: 0
     paramtype: plusarg
   no_err:
@@ -208,6 +237,12 @@ parameters:
   verbose:
     datatype: bool
     description: Verbosity mode for QuestaSim testbench.
+    paramtype: plusarg
+  ENTRY:
+    datatype: str
+    description: |
+      Boot address (hex) for force boot in the QuestaSim testbench.
+      Default: base of the region (SPM or DRAM) the image is linked into.
     paramtype: plusarg
   BOOTMODE:
     datatype: str
@@ -225,11 +260,6 @@ parameters:
     datatype: str
     description: |
       Binary to load in the QuestaSim TB (ELF format).
-    default: 0
-    paramtype: plusarg
-  vcd_mode:
-    datatype: int
-    description: "VCD dump mode: 0 (no dump) | 1 (always active) | 2 (triggered by GPIO 0)"
     default: 0
     paramtype: plusarg
   MAX_CYCLES:
@@ -268,3 +298,11 @@ parameters:
     datatype: bool
     paramtype: vlogdefine
     default: false
+
+scripts:
+  compile_questa_dpi:
+    cmd:
+    - sh
+    - ../../../tb/scripts/compile_questa_dpi.sh
+    - ../../..
+    - .

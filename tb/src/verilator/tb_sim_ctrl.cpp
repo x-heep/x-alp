@@ -22,8 +22,41 @@ void TbSimCtrl::runCycles(unsigned ncycles) {
     dut->clk_i ^= 1;
     if (sim_cycles_ % (CLK_PERIOD_RTC_ps / 2) == 0) { dut->rtc_i ^= 1; }
     dut->eval();
-    if (gen_waves_) { m_trace->dump(sim_cycles_); }
+    // In triggered mode, follow the firmware's trigger on rising clock edges
+    if (vcd_mode_ == VCD_MODE_TRIG && dut->clk_i) { UpdateTriggeredDump(); }
+    if (dumping_) { m_trace->dump(sim_cycles_); }
   }
+}
+
+void TbSimCtrl::UpdateTriggeredDump() {
+  bool trigger = dut->vcd_trigger_o;
+  if (trigger && !dumping_) {
+    std::string file = "waveform-" + std::to_string(vcd_seq_++) + ".fst";
+    m_trace->open(file.c_str());
+    dumping_ = true;
+    TB_LOG(LOG_MEDIUM, "Waveform dump on → %s", file.c_str());
+  } else if (!trigger && dumping_) {
+    m_trace->close();
+    dumping_ = false;
+    TB_LOG(LOG_MEDIUM, "Waveform dump off");
+  }
+}
+
+unsigned int TbSimCtrl::ParseVcdMode() {
+  std::string arg = utils_->getCmdOption(utils_->argc, utils_->argv, "+vcd_mode=");
+  unsigned int mode = VCD_MODE_OFF;
+  if (!arg.empty()) {
+    if (arg == "0") mode = VCD_MODE_OFF;
+    else if (arg == "1") mode = VCD_MODE_ON;
+    else if (arg == "2") mode = VCD_MODE_TRIG;
+    else {
+      TB_ERR("vcd_mode must be 0, 1 or 2, got '%s'", arg.c_str());
+      exit(EXIT_FAILURE);
+    }
+  }
+  // Legacy --trace=true: dump the whole run unless a mode was chosen
+  if (gen_waves_ && mode == VCD_MODE_OFF) mode = VCD_MODE_ON;
+  return mode;
 }
 
 void TbSimCtrl::ParseCommandArgs(int argc, char **argv) {
@@ -45,7 +78,8 @@ void TbSimCtrl::ParseCommandArgs(int argc, char **argv) {
       printf("Options:\n");
       printf("  -h, --help\t\t\tPrint this help message\n");
       printf("  -l, --log_level=LOG_LEVEL\tSet the log level\n");
-      printf("  -t, --trace=[true/false]\t\tGenerate waveforms\n");
+      printf("  -t, --trace=[true/false]\t\tGenerate waveforms (same as +vcd_mode=1)\n");
+      printf("  +vcd_mode=0|1|2\t\tWaveforms: never, whole run, when the firmware asks\n");
       printf("  -q, --no_err=[true/false]\t\t\tAlways return 0\n");
       exit(0);
       break;
@@ -92,6 +126,7 @@ bool TbSimCtrl::ParseCLIArguments(int argc, char **argv) {
   mem_type_ = utils_->extract_memory_type();
   boot_mode_arg_ = utils_->get_boot_mode();
   max_sim_time_ = utils_->get_max_sim_time(run_all_);
+  vcd_mode_ = ParseVcdMode();
 
   boot_mode_ = SetBootMode(boot_mode_arg_);
   // TODO: Exit if boot mode is invalid
@@ -122,8 +157,13 @@ void TbSimCtrl::SetTop() {
 void TbSimCtrl::WavesInit() {
   m_trace = new VerilatedFstC;
   dut->trace(m_trace, 99);
-  m_trace->open("waveform.fst");
-  TB_LOG(LOG_MEDIUM, "Waveform tracing enabled → waveform.fst");
+  if (vcd_mode_ == VCD_MODE_ON) {
+    m_trace->open("waveform.fst");
+    dumping_ = true;
+    TB_CONFIG("Waveform dump: whole run → waveform.fst");
+  } else {
+    TB_CONFIG("Waveform dump: triggered by the firmware → waveform-<n>.fst");
+  }
 }
 void TbSimCtrl::Init() {
   // Initialize static variable
@@ -139,7 +179,7 @@ void TbSimCtrl::Init() {
   dut->sim_jtag_enable_i = 0;
   // dut->test_mode_i          = 0; // unsupported test mode
   dut->eval();
-  if (gen_waves_) { m_trace->dump(sim_cycles_); }
+  if (dumping_) { m_trace->dump(sim_cycles_); }
   runCycles(5);
 }
 
@@ -261,8 +301,9 @@ unsigned TbSimCtrl::PostExec() {
   }
   // Close trace
 
-  if (gen_waves_) {
-    m_trace->close();
+  if (m_trace) {
+    if (dumping_) m_trace->close();
+    dumping_ = false;
     delete m_trace;
     m_trace = nullptr;
   }
@@ -294,6 +335,10 @@ unsigned TbSimCtrl::RunSimulation(int argc, char **argv) {
   unsigned exit_value;
   bool exit_app = false;
   gen_waves_ = false;
+  vcd_mode_ = VCD_MODE_OFF;
+  vcd_seq_ = 0;
+  dumping_ = false;
+  m_trace = nullptr;
   no_err_ = false;
   VerilatedContext *cntx = new VerilatedContext;
   cntx->commandArgs(argc, argv);
@@ -306,7 +351,7 @@ unsigned TbSimCtrl::RunSimulation(int argc, char **argv) {
   exit_app = ParseCLIArguments(argc, argv);
   if (exit_app) { return exit_app; }
   SetTop();
-  if (gen_waves_) {
+  if (vcd_mode_ != VCD_MODE_OFF) {
     Verilated::traceEverOn(true);
     WavesInit();
   }

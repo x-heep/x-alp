@@ -46,6 +46,8 @@ LOG_LEVEL ?= LOG_DEBUG
 BINARY ?= $(mkfile_path)/sw/build/main.spm.elf
 BOOTMODE ?= force
 MAX_CYCLES ?= 1000000
+# Waveform dump: 0 never, 1 whole run, 2 when the firmware asks (sw/device/lib/sim/vcd.h)
+VCD_MODE ?= 1
 # In JTAG mode, omit MAX_CYCLES so the sim runs until exit_valid (run_all=true)
 ifeq ($(BOOTMODE),jtag)
 MAX_CYCLES_ARG =
@@ -319,12 +321,12 @@ verilator-run:
 		--BINARY=$(BINARY) \
 		--BOOTMODE=$(BOOTMODE) \
 		$(MAX_CYCLES_ARG) \
-		--trace=true \
+		--vcd_mode=$(VCD_MODE) \
 		$(FUSESOC_ARGS)
 	@echo "Simulation finished."
 	@cat ./build/x-heep_x-alp_x-alp_0.0.1/sim-verilator/uart0.log
 
-## Verilator simulation run without waveform generation (faster)
+## Verilator simulation run without waveform generation (faster, same as VCD_MODE=0)
 .PHONY: verilator-opt
 verilator-opt:
 	@$(FUSESOC) run --no-export --target sim --tool verilator --run $(XALP) \
@@ -332,10 +334,33 @@ verilator-opt:
 		--BINARY=$(BINARY) \
 		--BOOTMODE=$(BOOTMODE) \
 		$(MAX_CYCLES_ARG) \
-		--trace=false \
+		--vcd_mode=0 \
 		$(FUSESOC_ARGS)
 	@echo "Simulation finished."
 	@cat ./build/x-heep_x-alp_x-alp_0.0.1/sim-verilator/uart0.log
+
+## QuestaSim simulation build (source the QuestaSim setup script first)
+.PHONY: questasim-build
+questasim-build: $(MCU_GEN_PRIMARY) $(REG_GEN_OUTPUTS) hw/ip/bootrom/bootrom.sv
+	@$(FUSESOC) --cores-root . run --no-export --target sim --tool modelsim --build $(XALP) $(FUSESOC_ARGS) 2>&1 | tee buildsim-questa.log
+
+## QuestaSim simulation run (batch). BINARY may be the .elf or the .hex next to it
+.PHONY: questasim-run
+questasim-run:
+	@$(FUSESOC) --cores-root . run --no-export --target sim --tool modelsim --run $(XALP) \
+		--BINARY=$(BINARY) \
+		--BOOTMODE=$(BOOTMODE) \
+		$(MAX_CYCLES_ARG) \
+		--vcd_mode=$(VCD_MODE) \
+		$(FUSESOC_ARGS)
+	@echo "Simulation finished."
+	@cat ./build/x-heep_x-alp_x-alp_0.0.1/sim-modelsim/uart0.log
+
+## QuestaSim simulation run in the GUI
+.PHONY: questasim-gui
+questasim-gui:
+	@$(MAKE) -C build/x-heep_x-alp_x-alp_0.0.1/sim-modelsim run-gui \
+		PLUSARGS="BINARY=$(BINARY) BOOTMODE=$(BOOTMODE) vcd_mode=$(VCD_MODE) $(if $(MAX_CYCLES_ARG),MAX_CYCLES=$(MAX_CYCLES))"
 
 ## Verilator wave viewer
 .PHONY: verilator-waves
