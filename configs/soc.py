@@ -23,6 +23,7 @@ from peripherals.user_peripherals import (
     UART,
     RV_plic,
     RV_timer,
+    SerialLinkReg,
 )
 from interrupts.interrupts import Interrupts
 
@@ -117,6 +118,7 @@ def config():
             RV_timer(),
             power_manager,
             llc,
+            SerialLinkReg(),
         ],
     )
     soc.add_domain(peripherals)

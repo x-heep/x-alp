@@ -4,10 +4,17 @@ name: "x-alp:ip:serial_link_xalp_wrapper"
 filesets:
     rtl:
         depend:
-        - pulp-platform.org:serial_link:serial_link
+        - pulp-platform.org::axi
+        - pulp-platform.org::common_cells
+        - pulp-platform.org::register_interface
+        - pulp-platform.org::axi_slice
+        - pulp-platform.org:serial_link:common
         - x-heep:x-alp:core-v-mcu
         files:
         - rtl/serial_link_minimum_axi_pkg.sv
+        - rtl/serial_link_reg_pkg.sv
+        - rtl/serial_link_reg_top.sv
+        - rtl/serial_link.sv
         - rtl/serial_link_xalp_wrapper.sv
         file_type: systemVerilogSource
     verilator_waiver:

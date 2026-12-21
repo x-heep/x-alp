@@ -1,0 +1,12 @@
+diff --git a/xalp.py b/xalp.py
+index 105bd3d..075f8cf 100644
+--- a/xalp.py
++++ b/xalp.py
+@@ -49,6 +49,7 @@ class XAlp(System):
+         "power_manager",
+         "rv_plic",
+         "rv_timer",
++        "serial_link_reg",
+     ]
+     """Constant list of peripheral names available for X-ALP."""
+ 

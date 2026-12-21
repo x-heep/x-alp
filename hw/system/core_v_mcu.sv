@@ -43,6 +43,10 @@ module core_v_mcu (
     output core_v_mcu_pkg::reg_req_t ext_reg_req_o,
     input  core_v_mcu_pkg::reg_rsp_t ext_reg_rsp_i,
 
+    // Serial link configuration registers
+    output core_v_mcu_pkg::reg_req_t serial_link_reg_req_o,
+    input  core_v_mcu_pkg::reg_rsp_t serial_link_reg_rsp_i,
+
     // Exit interface
     output logic        exit_valid_o,
     output logic [31:0] exit_value_o,
@@ -52,7 +56,7 @@ module core_v_mcu (
 
     // External power domains: power switches, isolation and retention
     output power_manager_pkg::power_manager_out_t [core_v_mcu_pkg::NUM_EXT_PD_RND-1:0] ext_pwr_ctrl_o,
-    input power_manager_pkg::power_manager_in_t [core_v_mcu_pkg::NUM_EXT_PD_RND-1:0] ext_pwr_ack_i
+    input  power_manager_pkg::power_manager_in_t  [core_v_mcu_pkg::NUM_EXT_PD_RND-1:0] ext_pwr_ack_i
 
 );
 
@@ -62,34 +66,34 @@ module core_v_mcu (
     import core_v_mcu_pkg::*;
 
     // Internal signals
-    axi_mst_req_t [totalAxiMasters-1:0] axi_master_req_sig;
-    axi_mst_rsp_t [totalAxiMasters-1:0] axi_master_rsp_sig;
-    axi_slv_req_t [ totalAxiSlaves-1:0] axi_slave_req_sig;
-    axi_slv_rsp_t [ totalAxiSlaves-1:0] axi_slave_rsp_sig;
+    axi_mst_req_t [                 totalAxiMasters-1:0] axi_master_req_sig;
+    axi_mst_rsp_t [                 totalAxiMasters-1:0] axi_master_rsp_sig;
+    axi_slv_req_t [                  totalAxiSlaves-1:0] axi_slave_req_sig;
+    axi_slv_rsp_t [                  totalAxiSlaves-1:0] axi_slave_rsp_sig;
 
-    reg_req_t     [ totalRegSlaves-1:0] reg_req_sig;
-    reg_rsp_t     [ totalRegSlaves-1:0] reg_rsp_sig;
+    reg_req_t     [                  totalRegSlaves-1:0] reg_req_sig;
+    reg_rsp_t     [                  totalRegSlaves-1:0] reg_rsp_sig;
 
     // Interrupts
-    logic         [      PLIC_NINT-1:0] intr_vector;
-    logic                               plic_irq;
-    logic                               plic_msip;
-    logic         [                1:0] timer_irq;
+    logic           [ PLIC_NINT-1:0]                     intr_vector;
+    logic                                                plic_irq;
+    logic                                                plic_msip;
+    logic           [           1:0]                     timer_irq;
 
     // Power manager
-    logic         [      NUM_CORES-1:0] core_sleep;
-    logic                               pm_wakeup_timer_irq;
-    logic         [     NUM_CG_RND-1:0] cg_en;
+    logic           [ NUM_CORES-1:0]                     core_sleep;
+    logic                                                pm_wakeup_timer_irq;
+    logic           [NUM_CG_RND-1:0]                     cg_en;
 
-    logic                               debug_req;
-    logic                               debug_req_sync;
-    logic                               ndmreset;
-    logic                               ndmreset_sync;
-    logic                               cpu_rst_n;
+    logic                                                debug_req;
+    logic                                                debug_req_sync;
+    logic                                                ndmreset;
+    logic                                                ndmreset_sync;
+    logic                                                cpu_rst_n;
 
     // Synchronizers for debug signals (2-stage sync)
-    logic         [                1:0] debug_req_sync_reg;
-    logic         [                1:0] ndmreset_sync_reg;
+    logic           [           1:0]                     debug_req_sync_reg;
+    logic           [           1:0]                     ndmreset_sync_reg;
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (!rst_ni) begin
@@ -104,10 +108,10 @@ module core_v_mcu (
     assign debug_req_sync = debug_req_sync_reg[1];
     assign ndmreset_sync  = ndmreset_sync_reg[1];
 
-    power_manager_pkg::power_manager_out_t [NUM_PD_RND-1:0] pd_pwr_ctrl;
-    power_manager_pkg::power_manager_in_t  [NUM_PD_RND-1:0] pd_pwr_ack;
-    logic                                  [NUM_PD_RND-1:0] pd_isolate;
-    logic                                  [NUM_PD_RND-1:0] pd_isolated;
+    power_manager_pkg::power_manager_out_t [                 NUM_PD_RND-1:0] pd_pwr_ctrl;
+    power_manager_pkg::power_manager_in_t  [                 NUM_PD_RND-1:0] pd_pwr_ack;
+    logic                                    [NUM_PD_RND-1:0]                pd_isolate;
+    logic                                    [NUM_PD_RND-1:0]                pd_isolated;
 
     logic [NUM_CORES-1:0] core_wfi, core_idle;
     assign core_sleep = core_wfi & core_idle;
@@ -375,6 +379,9 @@ module core_v_mcu (
 
     assign ext_reg_req_o                            = reg_req_sig[EXT_PERIPHERAL_REG_IDX];
     assign reg_rsp_sig[EXT_PERIPHERAL_REG_IDX]      = ext_reg_rsp_i;
+
+    assign serial_link_reg_req_o                    = reg_req_sig[SERIAL_LINK_REG_REG_IDX];
+    assign reg_rsp_sig[SERIAL_LINK_REG_REG_IDX]     = serial_link_reg_rsp_i;
 
     //
     //  ███████████                      ███            █████                                   ████

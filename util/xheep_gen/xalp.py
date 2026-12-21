@@ -49,6 +49,7 @@ class XAlp(System):
         "power_manager",
         "rv_plic",
         "rv_timer",
+        "serial_link_reg",
     ]
     """Constant list of peripheral names available for X-ALP."""
 

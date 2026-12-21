@@ -44,6 +44,11 @@ hw/ip/pad_control/rtl/pad_control_reg_top.sv
 hw/ip/pad_control/rtl/pad_control_reg_pkg.sv
 sw/device/lib/drivers/pad_control/pad_control_regs.h
 sw/device/lib/drivers/pad_control/pad_control_regs.md
+hw/ip/serial_link/data/serial_link.hjson
+hw/ip/serial_link/rtl/serial_link_reg_top.sv
+hw/ip/serial_link/rtl/serial_link_reg_pkg.sv
+sw/device/lib/drivers/serial_link/serial_link_regs.h
+sw/device/lib/drivers/serial_link/serial_link_regs.md
 
 # bootrom build outputs
 hw/ip/bootrom/bootrom.elf

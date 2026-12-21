@@ -80,6 +80,11 @@ extern "C" {
 #define AXI_LLC_SIZE 0x0000000000010000
 #define AXI_LLC_END_ADDRESS (AXI_LLC_BASE_ADDRESS + AXI_LLC_SIZE)
 
+#define SERIAL_LINK_REG_BASE_ADDRESS 0x0000000020080000
+#define SERIAL_LINK_REG_START_ADDRESS SERIAL_LINK_REG_BASE_ADDRESS
+#define SERIAL_LINK_REG_SIZE 0x0000000000010000
+#define SERIAL_LINK_REG_END_ADDRESS (SERIAL_LINK_REG_BASE_ADDRESS + SERIAL_LINK_REG_SIZE)
+
 // Linker-defined base address symbols (from common.ldh). The *address* of each
 // symbol is the corresponding base address; use as &__base_<name>.
 #ifndef __ASSEMBLER__
@@ -94,6 +99,7 @@ extern char __base_rv_plic;
 extern char __base_rv_timer;
 extern char __base_power_manager;
 extern char __base_axi_llc;
+extern char __base_serial_link_reg;
 extern char __base_spm;
 extern char __base_dram;
 #endif // __ASSEMBLER__
