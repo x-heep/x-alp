@@ -54,6 +54,16 @@ MAX_CYCLES_ARG = --MAX_CYCLES=$(MAX_CYCLES)
 endif
 BUILD_STAMP := build/.verilator-build-stamp
 
+# Testbench serial link, loopback or bridge 
+SL_MODE ?= loopback
+ifeq ($(SL_MODE),bridge)
+SL_MODE_ARG = --SL_PIPE_BRIDGE
+else ifeq ($(SL_MODE),loopback)
+SL_MODE_ARG =
+else
+$(error SL_MODE must be loopback or bridge, got '$(SL_MODE)')
+endif
+
 # Application build parameters
 PROJECT ?= hello_world
 TARGET ?= sim
@@ -84,7 +94,7 @@ PERIPH_STRUCTS_TPL := util/periph_structs_gen/periph_structs.tpl
 #                                   targets also depend on $(MCU_GEN_PRIMARY) for ordering
 REG_GEN_PERIPHERALS           ?= soc_ctrl
 REG_GEN_PERIPHERALS_BASIC     ?=
-REG_GEN_PERIPHERALS_MCU_BASIC ?= pad_control power_manager
+REG_GEN_PERIPHERALS_MCU_BASIC ?= pad_control power_manager serial_link
 
 # MCU-Gen template files to generate
 MCU_GEN_TEMPLATES = $(shell find -L . \
@@ -307,9 +317,10 @@ app-list:
 ## @section Simulation
 
 ## Verilator simulation build
+## @param SL_MODE=loopback(default),bridge serial link in the testbench: looped back or piped to another simulation
 .PHONY: verilator-build
 verilator-build: $(MCU_GEN_PRIMARY) $(REG_GEN_OUTPUTS) hw/ip/bootrom/bootrom.sv format
-	@$(FUSESOC) --cores-root . run --no-export --target sim --tool verilator --build $(XALP) $(FUSESOC_ARGS) 2>&1 | tee buildsim.log
+	@$(FUSESOC) --cores-root . run --no-export --target sim --tool verilator --build $(XALP) $(SL_MODE_ARG) $(FUSESOC_ARGS) 2>&1 | tee buildsim.log
 
 ## Verilator simulation run
 .PHONY: verilator-run
