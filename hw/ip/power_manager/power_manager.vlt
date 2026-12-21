@@ -1,0 +1,9 @@
+// Copyright 2026 Politecnico di Torino
+// Solderpad Hardware License, Version 2.1, see LICENSE.md for details.
+// SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
+
+`verilator_config
+
+lint_off -rule WIDTH -file "*/rtl/power_manager_reg_top.sv" -match "Operator ASSIGNW expects *"
+lint_off -rule UNUSED -file "*/rtl/power_manager_reg_top.sv" -match "Parameter is not used: 'AW'*"
+lint_off -rule DECLFILENAME -file "*/rtl/power_manager_reg_top.sv" -match "Filename * does not match MODULE name: 'power_manager_reg_top_intf'*"

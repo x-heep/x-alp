@@ -355,7 +355,7 @@ if(NOT ${PROJECT} MATCHES "coremark")
     -w -O2 -g \
     -nostartfiles -nostdlib \
     -ffunction-sections \
-    -ggdb -mcmodel=medany -mexplicit-relocs -fno-builtin -fverbose-asm -pipe \
+    -ggdb -mcmodel=medany -mno-explicit-relocs -fno-builtin -fverbose-asm -pipe \
     -mstrict-align \
     -D${CRT_TYPE} \
     -D${CRTO} \
