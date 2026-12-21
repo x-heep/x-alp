@@ -8,18 +8,14 @@ filesets:
       - openhwgroup/cva6/core/include/cvxif_types.svh : {is_include_file: true, include_path: openhwgroup/cva6/core/include} 
       - openhwgroup/cva6/core/include/rvfi_types.svh : {is_include_file: true, include_path: openhwgroup/cva6/core/include}
       - openhwgroup/cva6/core/include/aes_pkg.sv 
+      - openhwgroup/cva6/core/include/riscv_pkg.sv
       - openhwgroup/cva6/core/include/ariane_pkg.sv 
       - openhwgroup/cva6/core/include/build_config_pkg.sv 
-      - openhwgroup/cva6/core/include/config_pkg.sv 
       - openhwgroup/cva6/core/include/instr_tracer_pkg.sv 
       - openhwgroup/cva6/core/include/iti_pkg.sv 
-      - openhwgroup/cva6/core/include/riscv_pkg.sv 
       - openhwgroup/cva6/core/include/std_cache_pkg.sv 
       - openhwgroup/cva6/core/include/triggers_pkg.sv 
       - openhwgroup/cva6/core/include/wt_cache_pkg.sv
-      - openhwgroup/cva6/common/local/util/ex_trace_item.svh 
-      - openhwgroup/cva6/common/local/util/instr_trace_item.svh 
-      - openhwgroup/cva6/common/local/util/instr_tracer.sv 
       - openhwgroup/cva6/common/local/util/sram_cache.sv 
       - openhwgroup/cva6/common/local/util/sram.sv 
       - openhwgroup/cva6/core/frontend/bht.sv 
@@ -73,7 +69,6 @@ filesets:
       - openhwgroup/cva6/core/cva6_accel_first_pass_decoder_stub.sv 
       - openhwgroup/cva6/core/cva6_fifo_v3.sv 
       - openhwgroup/cva6/core/cva6_rvfi_probes.sv 
-      - openhwgroup/cva6/core/cva6_rvfi.sv 
       - openhwgroup/cva6/core/cva6.sv 
       - openhwgroup/cva6/core/cvxif_compressed_if_driver.sv 
       - openhwgroup/cva6/core/cvxif_fu.sv 
@@ -101,8 +96,18 @@ filesets:
       - openhwgroup/cva6/core/zcmt_decoder.sv
     file_type : systemVerilogSource
     depend:
+      - openhwgroup.org::cva6_config_pkg_base
+      - openhwgroup.org::cva6_config
       - openhwgroup.org::cvfpu
       - openhwgroup.org::cv-hpdcache
+
+  verif:
+    files:
+    - openhwgroup/cva6/common/local/util/ex_trace_item.svh
+    - openhwgroup/cva6/common/local/util/instr_trace_item.svh
+    - openhwgroup/cva6/common/local/util/instr_tracer.sv
+    - openhwgroup/cva6/core/cva6_rvfi.sv
+    file_type : systemVerilogSource
 
   sim_rtl:
     files:
@@ -122,6 +127,7 @@ targets:
   default:
     filesets:
     - "!target_format ? (!target_lint ? (rtl))"
+    - "!target_format ? (!target_lint ? (!target_synth ? (verif)))"
     - target_sim ? (sim_rtl)
     - tool_vivado ? (rtl_fpga)
 

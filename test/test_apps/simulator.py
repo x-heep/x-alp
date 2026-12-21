@@ -93,14 +93,16 @@ class Simulator:
         if dry_run:
             if verbose:
                 print(
-                    BColors.OKCYAN + f"[DRY RUN] make {self.name}-run" + BColors.ENDC,
+                    BColors.OKCYAN
+                    + f"[DRY RUN] make {self.name}-run VCD_MODE=0"
+                    + BColors.ENDC,
                     flush=True,
                 )
             return SimResult.PASSED
 
         try:
             run_output = subprocess.run(
-                ["make", f"{self.name}-run"],
+                ["make", f"{self.name}-run", "VCD_MODE=0"],
                 capture_output=True,
                 timeout=simulation_timeout,
                 check=False,

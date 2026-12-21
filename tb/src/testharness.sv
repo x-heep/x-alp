@@ -39,7 +39,12 @@ module testharness #(
     // Exit sim
     // --------
     output logic [31:0] exit_value_o,
-    output logic        exit_valid_o
+    output wire         exit_valid_o,
+
+    // Waveform dump trigger
+    // ---------------------
+    // Set by the firmware (vcd_enable()/vcd_disable() in sw/device/lib/sim/vcd.h)
+    output logic vcd_trigger_o
 );
 
     // Includes
@@ -57,15 +62,16 @@ module testharness #(
     // logic sim_jtag_tdi;
     // logic sim_jtag_tdo;
 
-    logic                         jtag_tck;
-    logic                         jtag_trst_n;
-    logic                         jtag_tms;
-    logic                         jtag_tdi;
-    logic                         jtag_tdo;
+    // Nets, not variables: they hit inout pad ports of x_alp
+    wire                          jtag_tck;
+    wire                          jtag_trst_n;
+    wire                          jtag_tms;
+    wire                          jtag_tdi;
+    wire                          jtag_tdo;
 
     // UART
-    logic                         uart_tx;
-    logic                         uart_rx;
+    wire                          uart_tx;
+    wire                          uart_rx;
 
     // External Peripheral Interface
     core_v_mcu_pkg::axi_slv_req_t ext_slv_req;
@@ -78,6 +84,13 @@ module testharness #(
     logic [         63:0] tb_mem_wdata;
     logic                 tb_mem_we;
     logic [         63:0] tb_mem_rdata;
+    logic                 tb_mem_valid_q;
+    logic                 tb_mem_valid;
+    logic [          7:0] tb_mem_strb;
+
+    // Waveform dump trigger: bit 0 of the last word of the TB external memory.
+    // Keep in step with VCD_TRIGGER_OFFSET in sw/device/lib/sim/vcd.h.
+    localparam logic [AddrWidth-1:0] VcdTriggerOffset = 'h7F8;
 
     // DRAM behind the LLC master port. Sized to hold a test binary, not the
     // whole architectural DRAM window: only the low DramAddrWidth address bits
@@ -97,8 +110,8 @@ module testharness #(
     logic                                             tb_dram_valid_q;
 
     // Internal signals
-    logic                                             clk;
-    logic                                             rst_n;
+    wire                                              clk;
+    wire                                              rst_n;
 
     assign clk   = clk_i;
     assign rst_n = rst_ni;
@@ -218,15 +231,12 @@ module testharness #(
         .mem_gnt_i   (tb_mem_req),
         .mem_addr_o  (tb_mem_addr),
         .mem_wdata_o (tb_mem_wdata),
-        .mem_strb_o  (),
+        .mem_strb_o  (tb_mem_strb),
         .mem_atop_o  (),
         .mem_we_o    (tb_mem_we),
         .mem_rvalid_i(tb_mem_valid),
         .mem_rdata_i (tb_mem_rdata)
     );
-
-    logic tb_mem_valid_q;
-    logic tb_mem_valid;
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (!rst_ni) begin
@@ -237,6 +247,15 @@ module testharness #(
     end
 
     assign tb_mem_valid = tb_mem_valid_q;
+
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            vcd_trigger_o <= 1'b0;
+        end else if (tb_mem_req && tb_mem_we && tb_mem_strb[0] &&
+                     {tb_mem_addr[AddrWidth-1:3], 3'b000} == VcdTriggerOffset) begin
+            vcd_trigger_o <= tb_mem_wdata[0];
+        end
+    end
 
     sram_wrapper #(
         .NumWords (256),

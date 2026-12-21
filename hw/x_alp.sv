@@ -52,6 +52,26 @@ module x_alp (
 
 );
 
+    // PAD controller
+    core_v_mcu_pkg::reg_req_t pad_req;
+    core_v_mcu_pkg::reg_rsp_t pad_resp;
+
+
+    logic                     rst_ngen;
+
+    // core_v_mcu input/output pins
+    logic clk_in_x, clk_out_x, clk_oe_x;
+    logic rst_nin_x, rst_nout_x, rst_noe_x;
+    logic jtag_tck_in_x, jtag_tck_out_x, jtag_tck_oe_x;
+    logic jtag_tms_in_x, jtag_tms_out_x, jtag_tms_oe_x;
+    logic jtag_trst_nin_x, jtag_trst_nout_x, jtag_trst_noe_x;
+    logic jtag_tdi_in_x, jtag_tdi_out_x, jtag_tdi_oe_x;
+    logic jtag_tdo_in_x, jtag_tdo_out_x, jtag_tdo_oe_x;
+    logic jtag_tdo_oe_in_x, jtag_tdo_oe_out_x, jtag_tdo_oe_oe_x;
+    logic uart_rx_in_x, uart_rx_out_x, uart_rx_oe_x;
+    logic uart_tx_in_x, uart_tx_out_x, uart_tx_oe_x;
+    logic exit_valid_in_x, exit_valid_out_x, exit_valid_oe_x;
+
     core_v_mcu u_core_v_mcu (
         .clk_i         (clk_in_x),
         .jtag_tck_i    (jtag_tck_in_x),
@@ -109,25 +129,6 @@ module x_alp (
         .pad_attributes_i('0)
     );
 
-    // PAD controller
-    core_v_mcu_pkg::reg_req_t pad_req;
-    core_v_mcu_pkg::reg_rsp_t pad_resp;
-
-
-    logic                     rst_ngen;
-
-    // core_v_mcu input/output pins
-    logic clk_in_x, clk_out_x, clk_oe_x;
-    logic rst_nin_x, rst_nout_x, rst_noe_x;
-    logic jtag_tck_in_x, jtag_tck_out_x, jtag_tck_oe_x;
-    logic jtag_tms_in_x, jtag_tms_out_x, jtag_tms_oe_x;
-    logic jtag_trst_nin_x, jtag_trst_nout_x, jtag_trst_noe_x;
-    logic jtag_tdi_in_x, jtag_tdi_out_x, jtag_tdi_oe_x;
-    logic jtag_tdo_in_x, jtag_tdo_out_x, jtag_tdo_oe_x;
-    logic jtag_tdo_oe_in_x, jtag_tdo_oe_out_x, jtag_tdo_oe_oe_x;
-    logic uart_rx_in_x, uart_rx_out_x, uart_rx_oe_x;
-    logic uart_tx_in_x, uart_tx_out_x, uart_tx_oe_x;
-    logic exit_valid_in_x, exit_valid_out_x, exit_valid_oe_x;
 
 
     assign clk_out_x        = 1'b0;

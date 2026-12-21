@@ -65,6 +65,31 @@ module x_alp (
 
 );
 
+  // PAD controller
+  core_v_mcu_pkg::reg_req_t pad_req;
+  core_v_mcu_pkg::reg_rsp_t pad_resp;
+
+  % if attribute_bits != None:
+    logic [core_v_mcu_pkg::NUM_PAD-1:0][${attribute_bits}] pad_attributes;
+  % endif
+  % if any_muxed_pads:
+    logic [core_v_mcu_pkg::NUM_PAD-1:0][${xheep.get_padring().get_muxed_pad_select_width()-1}:0] pad_muxes;
+  % endif
+
+  logic rst_ngen;
+
+  // core_v_mcu input/output pins
+  % for pad in xheep.get_padring().pad_list:
+    % for pin in pad.pins:
+      % if isinstance(pin, PinDigital):
+        logic ${pin.rtl_name()}in_x, ${pin.rtl_name()}out_x, ${pin.rtl_name()}oe_x;
+      % endif
+    % endfor
+    % if len(pad.pins) > 1 and any( isinstance(pin, PinDigital) for pin in pad.pins ):
+      logic ${pad.pins[0].rtl_name()}in_x_muxed, ${pad.pins[0].rtl_name()}out_x_muxed, ${pad.pins[0].rtl_name()}oe_x_muxed;
+    % endif
+  % endfor
+
     core_v_mcu u_core_v_mcu (
     % for pin in xheep.get_padring().get_connected_pins():
       % if pin.module == "core_v_mcu":
@@ -140,30 +165,6 @@ analog_signal_pads = [ pad for pad in xheep.get_padring().pad_list if any(isinst
     % endif
   );
 
-  // PAD controller
-  core_v_mcu_pkg::reg_req_t pad_req;
-  core_v_mcu_pkg::reg_rsp_t pad_resp;
-
-  % if attribute_bits != None:
-    logic [core_v_mcu_pkg::NUM_PAD-1:0][${attribute_bits}] pad_attributes;
-  % endif
-  % if any_muxed_pads:
-    logic [core_v_mcu_pkg::NUM_PAD-1:0][${xheep.get_padring().get_muxed_pad_select_width()-1}:0] pad_muxes;
-  % endif
-
-  logic rst_ngen;
-
-  // core_v_mcu input/output pins
-  % for pad in xheep.get_padring().pad_list:
-    % for pin in pad.pins:
-      % if isinstance(pin, PinDigital):
-        logic ${pin.rtl_name()}in_x, ${pin.rtl_name()}out_x, ${pin.rtl_name()}oe_x;
-      % endif
-    % endfor
-    % if len(pad.pins) > 1 and any( isinstance(pin, PinDigital) for pin in pad.pins ):
-      logic ${pad.pins[0].rtl_name()}in_x_muxed, ${pad.pins[0].rtl_name()}out_x_muxed, ${pad.pins[0].rtl_name()}oe_x_muxed;
-    % endif
-  % endfor
 
 
 % for pin in xheep.get_padring().pin_list:

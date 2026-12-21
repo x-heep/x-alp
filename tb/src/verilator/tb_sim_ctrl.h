@@ -125,6 +125,14 @@ public:
    * Print statistics about the simulation run
    */
   void PrintStatistics() const;
+  /**
+   * Read +vcd_mode: 0 never, 1 whole run, 2 while the firmware sets the trigger
+   */
+  unsigned int ParseVcdMode();
+  /**
+   * Open or close a waveform-<n>.fst file following the firmware's trigger
+   */
+  void UpdateTriggeredDump();
 
   TbLogger logger;
 
@@ -138,6 +146,10 @@ private:
   std::string boot_mode_arg_;
   unsigned int boot_mode_;
   bool gen_waves_;
+  enum { VCD_MODE_OFF = 0, VCD_MODE_ON = 1, VCD_MODE_TRIG = 2 };
+  unsigned int vcd_mode_;
+  unsigned int vcd_seq_;
+  bool dumping_;
   bool no_err_;
   bool run_all_;
   vluint64_t max_sim_time_;

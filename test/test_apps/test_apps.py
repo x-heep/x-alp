@@ -50,8 +50,6 @@ WHITELIST = []
 
 # Blacklist of apps to skip
 BLACKLIST = []
-# TODO : The example_pdm2pcm app is testing a wrong version of the PDM2PCM acting only as a CIC filter.
-#        When fixed, it not passes anymore. Need to be updated.
 
 # Blacklist of apps to skip with clang
 CLANG_BLACKLIST = []
