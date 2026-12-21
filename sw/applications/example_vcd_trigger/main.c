@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
 //
 // Dump only the regions of interest: run with vcd_mode=2 (make ... VCD_MODE=2)
-// and get waveform-0 and waveform-1, one per vcd_enable()/vcd_disable() pair.
+// Verilator writes waveform-0.fst and waveform-1.fst, one per
+// vcd_enable()/vcd_disable() pair; QuestaSim one waveform.vcd with both windows.
 
 #include <stdint.h>
 #include <stdio.h>

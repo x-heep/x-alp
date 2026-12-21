@@ -46,8 +46,10 @@ LOG_LEVEL ?= LOG_DEBUG
 BINARY ?= $(mkfile_path)/sw/build/main.spm.elf
 BOOTMODE ?= force
 MAX_CYCLES ?= 1000000
-# Waveform dump: 0 never, 1 whole run, 2 when the firmware asks (sw/device/lib/sim/vcd.h)
-VCD_MODE ?= 1
+# Waveform dump: 0 never, 1 whole run, 2 when the firmware asks (sw/device/lib/sim/vcd.h).
+# Unset: verilator-run dumps the whole run (compressed FST), questasim-run nothing
+# (a whole-run VCD of the SoC is tens of GB).
+VCD_MODE ?=
 # In JTAG mode, omit MAX_CYCLES so the sim runs until exit_valid (run_all=true)
 ifeq ($(BOOTMODE),jtag)
 MAX_CYCLES_ARG =
@@ -321,7 +323,7 @@ verilator-run:
 		--BINARY=$(BINARY) \
 		--BOOTMODE=$(BOOTMODE) \
 		$(MAX_CYCLES_ARG) \
-		--vcd_mode=$(VCD_MODE) \
+		--vcd_mode=$(or $(VCD_MODE),1) \
 		$(FUSESOC_ARGS)
 	@echo "Simulation finished."
 	@cat ./build/x-heep_x-alp_x-alp_0.0.1/sim-verilator/uart0.log
@@ -351,7 +353,7 @@ questasim-run:
 		--BINARY=$(BINARY) \
 		--BOOTMODE=$(BOOTMODE) \
 		$(MAX_CYCLES_ARG) \
-		--vcd_mode=$(VCD_MODE) \
+		--vcd_mode=$(or $(VCD_MODE),0) \
 		$(FUSESOC_ARGS)
 	@echo "Simulation finished."
 	@cat ./build/x-heep_x-alp_x-alp_0.0.1/sim-modelsim/uart0.log
@@ -360,7 +362,7 @@ questasim-run:
 .PHONY: questasim-gui
 questasim-gui:
 	@$(MAKE) -C build/x-heep_x-alp_x-alp_0.0.1/sim-modelsim run-gui \
-		PLUSARGS="BINARY=$(BINARY) BOOTMODE=$(BOOTMODE) vcd_mode=$(VCD_MODE) $(if $(MAX_CYCLES_ARG),MAX_CYCLES=$(MAX_CYCLES))"
+		PLUSARGS="BINARY=$(BINARY) BOOTMODE=$(BOOTMODE) vcd_mode=$(or $(VCD_MODE),0) $(if $(MAX_CYCLES_ARG),MAX_CYCLES=$(MAX_CYCLES))"
 
 ## Verilator wave viewer
 .PHONY: verilator-waves

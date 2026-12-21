@@ -29,7 +29,8 @@
 //   +vcd_mode=<n>        Waveform dump: 0 never (default), 1 the whole run
 //                        (waveform.vcd), 2 only while the firmware asks for
 //                        it with vcd_enable()/vcd_disable() from
-//                        sw/device/lib/sim/vcd.h (waveform-<n>.vcd per window).
+//                        sw/device/lib/sim/vcd.h: one waveform.vcd, signals
+//                        at x outside the windows.
 
 module tb_top;
 
@@ -104,7 +105,6 @@ module tb_top;
     int unsigned vcd_mode;
     int unsigned vcd_seq;
     bit          vcd_dumping;
-    string       vcd_file;
 
     initial begin : dump_cfg
         vcd_mode    = VCD_MODE_OFF;
@@ -123,21 +123,25 @@ module tb_top;
         endcase
     end
 
-    // One file per trigger window. $fdumpfile/$fdumpvars/$fdumpoff are QuestaSim
-    // extensions: standard $dumpfile can be called only once per run.
+    // Triggered mode writes a single waveform.vcd: QuestaSim rejects a run-time
+    // file name in $fdumpvars, so one file per window (as Verilator does) is not
+    // possible. Outside the windows $dumpoff leaves every signal at x.
     always @(posedge clk) begin : dump_trig
         if (vcd_mode == VCD_MODE_TRIG && rst_n) begin
             if (vcd_trigger && !vcd_dumping) begin
-                vcd_file = $sformatf("waveform-%0d.vcd", vcd_seq);
-                vcd_seq++;
                 vcd_dumping = 1'b1;
-                $fdumpfile(vcd_file);
-                $fdumpvars(0, u_testharness, vcd_file);
-                $display("[TB] %t: waveform dump on -> %s", $time, vcd_file);
+                if (vcd_seq == 0) begin
+                    $dumpfile("waveform.vcd");
+                    $dumpvars(0, u_testharness);
+                end else begin
+                    $dumpon;
+                end
+                $display("[TB] %t: waveform dump on (window %0d) -> waveform.vcd", $time, vcd_seq);
+                vcd_seq++;
             end else if (!vcd_trigger && vcd_dumping) begin
                 vcd_dumping = 1'b0;
-                $fdumpoff(vcd_file);
-                $fdumpflush(vcd_file);
+                $dumpoff;
+                $dumpflush;
                 $display("[TB] %t: waveform dump off", $time);
             end
         end

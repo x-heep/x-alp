@@ -4,8 +4,9 @@
 //
 // File: vcd.h
 // Description: Let the firmware open and close waveform dump windows in RTL
-// simulation (Verilator and QuestaSim, run with vcd_mode=2). Each
-// vcd_enable()/vcd_disable() pair produces one waveform-<n> file.
+// simulation (Verilator and QuestaSim, run with vcd_mode=2). Verilator writes
+// one waveform-<n>.fst per vcd_enable()/vcd_disable() pair; QuestaSim a single
+// waveform.vcd, with the dump off between pairs.
 //
 // The trigger is a testbench register behind the external slave port: on
 // silicon or FPGA these writes land wherever that port is connected, so keep

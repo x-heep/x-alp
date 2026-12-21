@@ -97,6 +97,7 @@ targets:
         - -sv_lib librbs
         - -sv_lib tb_elf
         - -voptargs=+acc=npr
+        - -suppress 3494
       verilator:
         mode: cc
         verilator_options:
@@ -226,7 +227,8 @@ parameters:
     description: |
       Waveform dump (Verilator: FST, QuestaSim: VCD). 0: never | 1: whole run
       (waveform.*) | 2: only while the firmware enables it with vcd_enable()/
-      vcd_disable() from sw/device/lib/sim/vcd.h (one waveform-<n>.* per window).
+      vcd_disable() from sw/device/lib/sim/vcd.h (Verilator: one waveform-<n>.fst
+      per window; QuestaSim: one waveform.vcd, dump off between windows).
     default: 0
     paramtype: plusarg
   no_err:
