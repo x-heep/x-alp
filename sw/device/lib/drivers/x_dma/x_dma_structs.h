@@ -5,7 +5,7 @@
 **                                                                         **
 ** project  : x-alp                                                        **
 ** filename : x_dma_structs.h                                 **
-** date     : 20/12/2026                                                      **
+** date     : 21/12/2026                                                      **
 **                                                                         **
 *****************************************************************************
 **                                                                         **
@@ -16,7 +16,7 @@
 
 /**
  * @file   x_dma_structs.h
- * @date   20/12/2026
+ * @date   21/12/2026
  * @brief  Contains structs for every register
  *
  * This file contains the structs of the registes of the peripheral.
@@ -73,6 +73,13 @@ typedef struct {
   uint32_t DST_PTR_INC_D2; /*!< Increment the D2 destination pointer every time a word is copied*/
 
   uint32_t SRC_DATA_TYPE; /*!< Width/type of the source data to transfer*/
+
+  uint32_t
+      DMA_CHANNEL_CONTROL; /*!< Channel control for the DMA: each bit is a channel, start/(not)stop chanel transfer*/
+
+  uint32_t AXI_OPTIONS; /*!< AXI_options, read only for HW, read write SW:*/
+
+  uint32_t SRC_AXI_OPT; /*!< Source AXI transfer options, AXI ID, and additional pure-AXI attributes*/
 
   uint32_t DST_DATA_TYPE; /*!< Width/type of the destination data to transfer*/
 

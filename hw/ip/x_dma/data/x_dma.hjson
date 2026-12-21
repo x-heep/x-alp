@@ -120,6 +120,117 @@
         }
       ]
     }
+    { name:     "DMA_CHANNEL_CONTROL"
+      desc:     '''Channel control for the DMA: each bit is a channel, start/(not)stop chanel transfer'''
+      swaccess: "rw"
+      hwaccess: "hrw"
+      resval:   0
+      fields: [
+        { bits: "0:0", name: "CHAN_0_CNTRL"
+          desc: "Channel Control bits"
+          enum: [
+            { value: "0", name: "Channel 0 Stop", desc: "Blocks channel 0 transfer"}
+            { value: "1", name: "Channel 0 Start", desc: "starts channel 0 transfer"}
+          ]
+        }
+        { bits: "1:1", name: "CHAN_1_CNTRL"
+          desc: "Channel Control bits"
+          enum: [
+            { value: "0", name: "Channel 1 Stop", desc: "Blocks channel 1 transfer"}
+            { value: "1", name: "Channel 1 Start", desc: "Starts channel 1 transfer"}
+          ]
+        }
+      ]
+    }
+    { name:     "AXI_OPTIONS"
+      desc:     '''AXI_options, read only for HW, read write SW:'''
+      swaccess: "rw"
+      hwaccess: "hro"
+      resval:   0
+      fields: [
+        { bits: "1:0", name: "BURST_TYPE"
+          desc: "Burst type"
+          enum: [
+            { value: "0", name: "FIXED", desc: "No burst, single transfer"}
+            { value: "1", name: "INCR", desc: "Incrementing burst"}
+            { value: "2", name: "WRAP", desc: "Wrapping burst"}
+          ]
+        }
+      ]
+    }
+    {
+      name: "SRC_AXI_OPT",
+      desc: "Source AXI transfer options, AXI ID, and additional pure-AXI attributes",
+      swaccess: "rw",
+      hwaccess: "hro",
+      fields: [
+        {
+          bits: "1:0",
+          name: "BURST",
+          desc: "AXI burst type (opt.src.burst / AxBURST)",
+          resval: "1",
+          enum: [
+            { value: "0", name: "FIXED", desc: "Fixed address (2'b00)" },
+            { value: "1", name: "INCR",  desc: "Incrementing address (2'b01)" },
+            { value: "2", name: "WRAP",  desc: "Wrapping address (2'b10)" }
+          ]
+        },
+        {
+          bits: "2",
+          name: "LOCK",
+          desc: "AXI exclusive access lock (opt.src.lock / AxLOCK)",
+          resval: "0"
+        },
+        {
+          bits: "6:3",
+          name: "CACHE",
+          desc: "AXI cacheable/bufferable attributes (opt.src.cache / AxCACHE, default 4'b0011)",
+          resval: "3"
+        },
+        {
+          bits: "9:7",
+          name: "PROT",
+          desc: "AXI access permissions (opt.src.prot / AxPROT)",
+          resval: "0"
+        },
+        {
+          bits: "13:10",
+          name: "QOS",
+          desc: "AXI quality of service (opt.src.qos / AxQOS)",
+          resval: "0"
+        },
+        {
+          bits: "17:14",
+          name: "REGION",
+          desc: "AXI address region identifier (opt.src.region / AxREGION)",
+          resval: "0"
+        },
+        {
+          bits: "21:18",
+          name: "AXI_ID",
+          desc: "AXI transaction ID (opt.axi_id / AxID, default 4'b0001)",
+          resval: "1"
+        },
+        {
+          bits: "24:22",
+          name: "SIZE",
+          desc: "Additional AXI beat size (AxSIZE: 0=1B, 1=2B, 2=4B, 3=8B, 4=16B, 5=32B, 6=64B, 7=128B)",
+          resval: "3"
+        },
+        {
+          bits: "26:25",
+          name: "DOMAIN",
+          desc: "Additional ACE/AXI shareability domain (AxDOMAIN: 0=Non-shareable, 1=Inner, 2=Outer, 3=System)",
+          resval: "0"
+        },
+        {
+          bits: "31:27",
+          name: "USER",
+          desc: "Additional AXI user-defined sideband signals (AxUSER[4:0])",
+          resval: "0"
+        }
+      ]
+    }
     { name:     "DST_DATA_TYPE"
       desc:     '''Width/type of the destination data to transfer'''
       swaccess: "rw"

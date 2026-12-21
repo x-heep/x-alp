@@ -45,6 +45,26 @@ package x_dma_reg_pkg;
 
     typedef struct packed {logic [1:0] q;} x_dma_reg2hw_src_data_type_reg_t;
 
+    typedef struct packed {
+        struct packed {logic q;} chan_0_cntrl;
+        struct packed {logic q;} chan_1_cntrl;
+    } x_dma_reg2hw_dma_channel_control_reg_t;
+
+    typedef struct packed {logic [1:0] q;} x_dma_reg2hw_axi_options_reg_t;
+
+    typedef struct packed {
+        struct packed {logic [1:0] q;} burst;
+        struct packed {logic q;} lock;
+        struct packed {logic [3:0] q;} cache;
+        struct packed {logic [2:0] q;} prot;
+        struct packed {logic [3:0] q;} qos;
+        struct packed {logic [3:0] q;} region;
+        struct packed {logic [3:0] q;} axi_id;
+        struct packed {logic [2:0] q;} size;
+        struct packed {logic [1:0] q;} domain;
+        struct packed {logic [4:0] q;} user;
+    } x_dma_reg2hw_src_axi_opt_reg_t;
+
     typedef struct packed {logic [1:0] q;} x_dma_reg2hw_dst_data_type_reg_t;
 
     typedef struct packed {logic q;} x_dma_reg2hw_sign_ext_reg_t;
@@ -136,6 +156,17 @@ package x_dma_reg_pkg;
     } x_dma_hw2reg_src_data_type_reg_t;
 
     typedef struct packed {
+        struct packed {
+            logic d;
+            logic de;
+        } chan_0_cntrl;
+        struct packed {
+            logic d;
+            logic de;
+        } chan_1_cntrl;
+    } x_dma_hw2reg_dma_channel_control_reg_t;
+
+    typedef struct packed {
         logic [1:0] d;
         logic       de;
     } x_dma_hw2reg_dst_data_type_reg_t;
@@ -207,16 +238,19 @@ package x_dma_reg_pkg;
 
     // Register -> HW type
     typedef struct packed {
-        x_dma_reg2hw_src_ptr_reg_t src_ptr;  // [219:188]
-        x_dma_reg2hw_dst_ptr_reg_t dst_ptr;  // [187:156]
-        x_dma_reg2hw_size_d1_reg_t size_d1;  // [155:139]
-        x_dma_reg2hw_size_d2_reg_t size_d2;  // [138:123]
-        x_dma_reg2hw_status_reg_t status;  // [122:119]
-        x_dma_reg2hw_src_ptr_inc_d1_reg_t src_ptr_inc_d1;  // [118:113]
-        x_dma_reg2hw_src_ptr_inc_d2_reg_t src_ptr_inc_d2;  // [112:90]
-        x_dma_reg2hw_dst_ptr_inc_d1_reg_t dst_ptr_inc_d1;  // [89:84]
-        x_dma_reg2hw_dst_ptr_inc_d2_reg_t dst_ptr_inc_d2;  // [83:61]
-        x_dma_reg2hw_src_data_type_reg_t src_data_type;  // [60:59]
+        x_dma_reg2hw_src_ptr_reg_t src_ptr;  // [255:224]
+        x_dma_reg2hw_dst_ptr_reg_t dst_ptr;  // [223:192]
+        x_dma_reg2hw_size_d1_reg_t size_d1;  // [191:175]
+        x_dma_reg2hw_size_d2_reg_t size_d2;  // [174:159]
+        x_dma_reg2hw_status_reg_t status;  // [158:155]
+        x_dma_reg2hw_src_ptr_inc_d1_reg_t src_ptr_inc_d1;  // [154:149]
+        x_dma_reg2hw_src_ptr_inc_d2_reg_t src_ptr_inc_d2;  // [148:126]
+        x_dma_reg2hw_dst_ptr_inc_d1_reg_t dst_ptr_inc_d1;  // [125:120]
+        x_dma_reg2hw_dst_ptr_inc_d2_reg_t dst_ptr_inc_d2;  // [119:97]
+        x_dma_reg2hw_src_data_type_reg_t src_data_type;  // [96:95]
+        x_dma_reg2hw_dma_channel_control_reg_t dma_channel_control;  // [94:93]
+        x_dma_reg2hw_axi_options_reg_t axi_options;  // [92:91]
+        x_dma_reg2hw_src_axi_opt_reg_t src_axi_opt;  // [90:59]
         x_dma_reg2hw_dst_data_type_reg_t dst_data_type;  // [58:57]
         x_dma_reg2hw_sign_ext_reg_t sign_ext;  // [56:56]
         x_dma_reg2hw_mode_reg_t mode;  // [55:54]
@@ -235,16 +269,17 @@ package x_dma_reg_pkg;
 
     // HW -> register type
     typedef struct packed {
-        x_dma_hw2reg_src_ptr_reg_t src_ptr;  // [235:203]
-        x_dma_hw2reg_dst_ptr_reg_t dst_ptr;  // [202:170]
-        x_dma_hw2reg_size_d1_reg_t size_d1;  // [169:153]
-        x_dma_hw2reg_size_d2_reg_t size_d2;  // [152:136]
-        x_dma_hw2reg_status_reg_t status;  // [135:134]
-        x_dma_hw2reg_src_ptr_inc_d1_reg_t src_ptr_inc_d1;  // [133:127]
-        x_dma_hw2reg_src_ptr_inc_d2_reg_t src_ptr_inc_d2;  // [126:103]
-        x_dma_hw2reg_dst_ptr_inc_d1_reg_t dst_ptr_inc_d1;  // [102:96]
-        x_dma_hw2reg_dst_ptr_inc_d2_reg_t dst_ptr_inc_d2;  // [95:72]
-        x_dma_hw2reg_src_data_type_reg_t src_data_type;  // [71:69]
+        x_dma_hw2reg_src_ptr_reg_t src_ptr;  // [239:207]
+        x_dma_hw2reg_dst_ptr_reg_t dst_ptr;  // [206:174]
+        x_dma_hw2reg_size_d1_reg_t size_d1;  // [173:157]
+        x_dma_hw2reg_size_d2_reg_t size_d2;  // [156:140]
+        x_dma_hw2reg_status_reg_t status;  // [139:138]
+        x_dma_hw2reg_src_ptr_inc_d1_reg_t src_ptr_inc_d1;  // [137:131]
+        x_dma_hw2reg_src_ptr_inc_d2_reg_t src_ptr_inc_d2;  // [130:107]
+        x_dma_hw2reg_dst_ptr_inc_d1_reg_t dst_ptr_inc_d1;  // [106:100]
+        x_dma_hw2reg_dst_ptr_inc_d2_reg_t dst_ptr_inc_d2;  // [99:76]
+        x_dma_hw2reg_src_data_type_reg_t src_data_type;  // [75:73]
+        x_dma_hw2reg_dma_channel_control_reg_t dma_channel_control;  // [72:69]
         x_dma_hw2reg_dst_data_type_reg_t dst_data_type;  // [68:66]
         x_dma_hw2reg_sign_ext_reg_t sign_ext;  // [65:64]
         x_dma_hw2reg_mode_reg_t mode;  // [63:61]
@@ -272,20 +307,23 @@ package x_dma_reg_pkg;
     parameter logic [BlockAw-1:0] X_DMA_DST_PTR_INC_D1_OFFSET = 7'h1c;
     parameter logic [BlockAw-1:0] X_DMA_DST_PTR_INC_D2_OFFSET = 7'h20;
     parameter logic [BlockAw-1:0] X_DMA_SRC_DATA_TYPE_OFFSET = 7'h24;
-    parameter logic [BlockAw-1:0] X_DMA_DST_DATA_TYPE_OFFSET = 7'h28;
-    parameter logic [BlockAw-1:0] X_DMA_SIGN_EXT_OFFSET = 7'h2c;
-    parameter logic [BlockAw-1:0] X_DMA_MODE_OFFSET = 7'h30;
-    parameter logic [BlockAw-1:0] X_DMA_DIM_CONFIG_OFFSET = 7'h34;
-    parameter logic [BlockAw-1:0] X_DMA_DIM_INV_OFFSET = 7'h38;
-    parameter logic [BlockAw-1:0] X_DMA_PAD_TOP_OFFSET = 7'h3c;
-    parameter logic [BlockAw-1:0] X_DMA_PAD_BOTTOM_OFFSET = 7'h40;
-    parameter logic [BlockAw-1:0] X_DMA_PAD_RIGHT_OFFSET = 7'h44;
-    parameter logic [BlockAw-1:0] X_DMA_PAD_LEFT_OFFSET = 7'h48;
-    parameter logic [BlockAw-1:0] X_DMA_WINDOW_SIZE_OFFSET = 7'h4c;
-    parameter logic [BlockAw-1:0] X_DMA_WINDOW_COUNT_OFFSET = 7'h50;
-    parameter logic [BlockAw-1:0] X_DMA_INTERRUPT_EN_OFFSET = 7'h54;
-    parameter logic [BlockAw-1:0] X_DMA_TRANSACTION_IFR_OFFSET = 7'h58;
-    parameter logic [BlockAw-1:0] X_DMA_WINDOW_IFR_OFFSET = 7'h5c;
+    parameter logic [BlockAw-1:0] X_DMA_DMA_CHANNEL_CONTROL_OFFSET = 7'h28;
+    parameter logic [BlockAw-1:0] X_DMA_AXI_OPTIONS_OFFSET = 7'h2c;
+    parameter logic [BlockAw-1:0] X_DMA_SRC_AXI_OPT_OFFSET = 7'h30;
+    parameter logic [BlockAw-1:0] X_DMA_DST_DATA_TYPE_OFFSET = 7'h34;
+    parameter logic [BlockAw-1:0] X_DMA_SIGN_EXT_OFFSET = 7'h38;
+    parameter logic [BlockAw-1:0] X_DMA_MODE_OFFSET = 7'h3c;
+    parameter logic [BlockAw-1:0] X_DMA_DIM_CONFIG_OFFSET = 7'h40;
+    parameter logic [BlockAw-1:0] X_DMA_DIM_INV_OFFSET = 7'h44;
+    parameter logic [BlockAw-1:0] X_DMA_PAD_TOP_OFFSET = 7'h48;
+    parameter logic [BlockAw-1:0] X_DMA_PAD_BOTTOM_OFFSET = 7'h4c;
+    parameter logic [BlockAw-1:0] X_DMA_PAD_RIGHT_OFFSET = 7'h50;
+    parameter logic [BlockAw-1:0] X_DMA_PAD_LEFT_OFFSET = 7'h54;
+    parameter logic [BlockAw-1:0] X_DMA_WINDOW_SIZE_OFFSET = 7'h58;
+    parameter logic [BlockAw-1:0] X_DMA_WINDOW_COUNT_OFFSET = 7'h5c;
+    parameter logic [BlockAw-1:0] X_DMA_INTERRUPT_EN_OFFSET = 7'h60;
+    parameter logic [BlockAw-1:0] X_DMA_TRANSACTION_IFR_OFFSET = 7'h64;
+    parameter logic [BlockAw-1:0] X_DMA_WINDOW_IFR_OFFSET = 7'h68;
 
     // Reset values for hwext registers and their fields
     parameter logic [1:0] X_DMA_STATUS_RESVAL = 2'h1;
@@ -308,6 +346,9 @@ package x_dma_reg_pkg;
         X_DMA_DST_PTR_INC_D1,
         X_DMA_DST_PTR_INC_D2,
         X_DMA_SRC_DATA_TYPE,
+        X_DMA_DMA_CHANNEL_CONTROL,
+        X_DMA_AXI_OPTIONS,
+        X_DMA_SRC_AXI_OPT,
         X_DMA_DST_DATA_TYPE,
         X_DMA_SIGN_EXT,
         X_DMA_MODE,
@@ -325,7 +366,7 @@ package x_dma_reg_pkg;
     } x_dma_id_e;
 
     // Register width information to check illegal writes
-    parameter logic [3:0] X_DMA_PERMIT[24] = '{
+    parameter logic [3:0] X_DMA_PERMIT[27] = '{
         4'b1111,  // index[ 0] X_DMA_SRC_PTR
         4'b1111,  // index[ 1] X_DMA_DST_PTR
         4'b0011,  // index[ 2] X_DMA_SIZE_D1
@@ -336,20 +377,23 @@ package x_dma_reg_pkg;
         4'b0001,  // index[ 7] X_DMA_DST_PTR_INC_D1
         4'b0111,  // index[ 8] X_DMA_DST_PTR_INC_D2
         4'b0001,  // index[ 9] X_DMA_SRC_DATA_TYPE
-        4'b0001,  // index[10] X_DMA_DST_DATA_TYPE
-        4'b0001,  // index[11] X_DMA_SIGN_EXT
-        4'b0001,  // index[12] X_DMA_MODE
-        4'b0001,  // index[13] X_DMA_DIM_CONFIG
-        4'b0001,  // index[14] X_DMA_DIM_INV
-        4'b0001,  // index[15] X_DMA_PAD_TOP
-        4'b0001,  // index[16] X_DMA_PAD_BOTTOM
-        4'b0001,  // index[17] X_DMA_PAD_RIGHT
-        4'b0001,  // index[18] X_DMA_PAD_LEFT
-        4'b0011,  // index[19] X_DMA_WINDOW_SIZE
-        4'b0001,  // index[20] X_DMA_WINDOW_COUNT
-        4'b0001,  // index[21] X_DMA_INTERRUPT_EN
-        4'b0001,  // index[22] X_DMA_TRANSACTION_IFR
-        4'b0001  // index[23] X_DMA_WINDOW_IFR
+        4'b0001,  // index[10] X_DMA_DMA_CHANNEL_CONTROL
+        4'b0001,  // index[11] X_DMA_AXI_OPTIONS
+        4'b1111,  // index[12] X_DMA_SRC_AXI_OPT
+        4'b0001,  // index[13] X_DMA_DST_DATA_TYPE
+        4'b0001,  // index[14] X_DMA_SIGN_EXT
+        4'b0001,  // index[15] X_DMA_MODE
+        4'b0001,  // index[16] X_DMA_DIM_CONFIG
+        4'b0001,  // index[17] X_DMA_DIM_INV
+        4'b0001,  // index[18] X_DMA_PAD_TOP
+        4'b0001,  // index[19] X_DMA_PAD_BOTTOM
+        4'b0001,  // index[20] X_DMA_PAD_RIGHT
+        4'b0001,  // index[21] X_DMA_PAD_LEFT
+        4'b0011,  // index[22] X_DMA_WINDOW_SIZE
+        4'b0001,  // index[23] X_DMA_WINDOW_COUNT
+        4'b0001,  // index[24] X_DMA_INTERRUPT_EN
+        4'b0001,  // index[25] X_DMA_TRANSACTION_IFR
+        4'b0001  // index[26] X_DMA_WINDOW_IFR
     };
 
 endpackage

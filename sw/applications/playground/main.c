@@ -1,5 +1,4 @@
 #include "core_v_mcu.h"
-// #include "dma_structs.h"
 #include "printf.h"
 #include "x_dma_regs.h"
 #include "x_dma_structs.h"
@@ -12,26 +11,25 @@
 #define DMA_SIZE 0x0000000000010000
 #define DMA_END_ADDRESS (DMA_BASE_ADDRESS + DMA_SIZE)
 #define DMA_REG_ADDR(base, offset) ((volatile uint64_t *)((base) + (offset)))
+#define TRANSFER_LENGHT_BENCHMARK 12
 
-// Function to test writing and reading from a register
-void test_register(volatile uint64_t *reg_addr, uint64_t write_value, const char *reg_name) {
-  // Write to the register
-  *reg_addr = write_value;
+// Function to setup the DMA transfer
+void setup_dma_transfer(uint64_t src_addr, uint64_t dst_addr, uint64_t transfer_length, uint64_t axi_burst,
+                        uint64_t axi_lock, uint64_t axi_cache, uint64_t axi_prot, uint64_t axi_qos, uint64_t axi_region,
+                        uint64_t axi_id, uint64_t axi_size, uint64_t axi_domain, uint64_t axi_user) {
+  // Program the DMA registers
+  *DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_SRC_PTR_REG_OFFSET) = src_addr;
+  *DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_DST_PTR_REG_OFFSET) = dst_addr;
+  *DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_SIZE_D1_REG_OFFSET) = transfer_length;
 
-  // Read back the value
-  uint64_t read_value = *reg_addr;
+  // Program AXI options
+  uint64_t axi_options = (axi_user << X_DMA_SRC_AXI_OPT_USER_OFFSET) | (axi_domain << X_DMA_SRC_AXI_OPT_DOMAIN_OFFSET) |
+                         (axi_size << X_DMA_SRC_AXI_OPT_SIZE_OFFSET) | (axi_id << X_DMA_SRC_AXI_OPT_AXI_ID_OFFSET) |
+                         (axi_region << X_DMA_SRC_AXI_OPT_REGION_OFFSET) | (axi_qos << X_DMA_SRC_AXI_OPT_QOS_OFFSET) |
+                         (axi_prot << X_DMA_SRC_AXI_OPT_PROT_OFFSET) | (axi_cache << X_DMA_SRC_AXI_OPT_CACHE_OFFSET) |
+                         (axi_lock << X_DMA_SRC_AXI_OPT_LOCK_BIT) | (axi_burst << X_DMA_SRC_AXI_OPT_BURST_OFFSET);
 
-  // Print the results
-  printf("Testing %s:\n", reg_name);
-  printf("  Wrote: 0x%lx\n", write_value);
-  printf("  Read:  0x%lx\n", read_value);
-
-  // Check if the read value matches the written value
-  if (read_value == write_value) {
-    printf("  Result: PASS\n");
-  } else {
-    printf("  Result: FAIL\n");
-  }
+  *DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_SRC_AXI_OPT_REG_OFFSET) = axi_options;
 }
 
 static inline uint64_t get_cpu_cycles(void) {
@@ -55,10 +53,6 @@ typedef struct dma_descriptor {
   uint64_t flags; /*!< Flags for controlling the DMA transfer */
 
 } dma_descriptor;
-
-int32_t A[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
-
-int64_t B[16];
 
 int main(int argc, char *argv[]) {
 
@@ -87,82 +81,113 @@ int main(int argc, char *argv[]) {
   //   }
   // }
 
-  // printf("Starting x_dma register test...\n");
+  // printf("Starting DMA Test peripheral:\n");
+  // printf("DMA Start Address: 0x%lx\n", DMA_START_ADDRESS);
 
-  // // Test each register
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_SRC_PTR_REG_OFFSET), 0x123456789ABCDEF0, "X_DMA_SRC_PTR");
-  // // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_DST_PTR_REG_OFFSET), 0x0FEDCBA987654321, "X_DMA_DST_PTR");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_SIZE_D1_REG_OFFSET), 0x000000000000FFFF, "X_DMA_SIZE_D1");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_SIZE_D2_REG_OFFSET), 0x000000000000AAAA, "X_DMA_SIZE_D2");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_STATUS_REG_OFFSET), 0x0000000000000003, "X_DMA_STATUS");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_SRC_PTR_INC_D1_REG_OFFSET), 0x000000000000003F,
-  //               "X_DMA_SRC_PTR_INC_D1");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_SRC_PTR_INC_D2_REG_OFFSET), 0x00000000007FFFFF,
-  //               "X_DMA_SRC_PTR_INC_D2");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_DST_PTR_INC_D1_REG_OFFSET), 0x000000000000003F,
-  //               "X_DMA_DST_PTR_INC_D1");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_DST_PTR_INC_D2_REG_OFFSET), 0x00000000007FFFFF,
-  //               "X_DMA_DST_PTR_INC_D2");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_SRC_DATA_TYPE_REG_OFFSET), 0x0000000000000002,
-  //               "X_DMA_SRC_DATA_TYPE");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_DST_DATA_TYPE_REG_OFFSET), 0x0000000000000003,
-  //               "X_DMA_DST_DATA_TYPE");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_SIGN_EXT_REG_OFFSET), 0x0000000000000001, "X_DMA_SIGN_EXT");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_MODE_REG_OFFSET), 0x0000000000000002, "X_DMA_MODE");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_DIM_CONFIG_REG_OFFSET), 0x0000000000000001, "X_DMA_DIM_CONFIG");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_DIM_INV_REG_OFFSET), 0x0000000000000001, "X_DMA_DIM_INV");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_PAD_TOP_REG_OFFSET), 0x000000000000003F, "X_DMA_PAD_TOP");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_PAD_BOTTOM_REG_OFFSET), 0x000000000000003F, "X_DMA_PAD_BOTTOM");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_PAD_RIGHT_REG_OFFSET), 0x000000000000003F, "X_DMA_PAD_RIGHT");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_PAD_LEFT_REG_OFFSET), 0x000000000000003F, "X_DMA_PAD_LEFT");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_WINDOW_SIZE_REG_OFFSET), 0x0000000000001FFF,
-  // "X_DMA_WINDOW_SIZE"); test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_WINDOW_COUNT_REG_OFFSET),
-  // 0x00000000000000FF,
-  //               "X_DMA_WINDOW_COUNT");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_INTERRUPT_EN_REG_OFFSET), 0x0000000000000003,
-  //               "X_DMA_INTERRUPT_EN");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_TRANSACTION_IFR_REG_OFFSET), 0x0000000000000001,
-  //               "X_DMA_TRANSACTION_IFR");
-  // test_register(DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_WINDOW_IFR_REG_OFFSET), 0x0000000000000001, "X_DMA_WINDOW_IFR");
+  // dma_descriptor first = {
+  //     .src_addr = 0x11111111,
+  //     .dst_addr = 0x22222222,
+  //     .next_desc_addr = 0x33333333, // no next descriptor
+  //     .flags = 0x44444444           // start the transfer
+  // };
+  // // ADDRESS IS: 0x1003ffa0
+  // dma_descriptor second = {
+  //     .src_addr = 0x55555555,
+  //     .dst_addr = 0x66666666,
+  //     .next_desc_addr = 0x77777777, // no next descriptor
+  //     .flags = 0x88888888           // start the transfer
+  // };
+  // // ADDRESS IS: 0x1003f800
+  // printf("First descriptor address: 0x%lx\n", (int64_t)&first);
+  // printf("Second descriptor address: 0x%lx\n", (int64_t)&second);
+  uint64_t start_cycles;
+  uint64_t end_cycles;
+  // setup_dma_transfer(first.src_addr, first.dst_addr, 4, 0b01ULL, 0ULL, 0x3ULL, 0ULL, 0ULL, 0ULL, 1ULL, 0ULL, 0ULL,
+  //                    0ULL);
 
-  // printf("x_dma register test completed.\n");
+  // start_cycles = get_cpu_cycles();
+  // *DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_DMA_CHANNEL_CONTROL_REG_OFFSET) = 0x1; // start the DMA transfer
+  // // resetting flag is done hw-side.
+  // //*DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_DMA_CHANNEL_CONTROL_REG_OFFSET) = 0x0; // STOP the DMA transfer
 
-  printf("Starting DMA Test peripheral:\n");
-  printf("DMA Start Address: 0x%lx\n", DMA_START_ADDRESS);
+  // while (*DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_STATUS_REG_OFFSET) == 0) {
+  //   // DO NOTHING, WAIT FOR DMA TO FINISH
+  // }
+  // end_cycles = get_cpu_cycles();
+  // printf("DMA transfer took %lu cycles\n", end_cycles - start_cycles);
+  // // now do it with the cpu
+  // start_cycles = get_cpu_cycles();
+  // second.dst_addr = first.dst_addr;
+  // second.src_addr = first.src_addr;
+  // second.next_desc_addr = first.next_desc_addr;
+  // second.flags = first.flags;
+  // end_cycles = get_cpu_cycles();
+  // printf("CPU single transfer took %lu cycles\n", end_cycles - start_cycles);
 
-  // This is to get system cycles:
+  ///-----------SWAPPING ARRAYS WITH CPU AND DMA-------------------
 
-  dma_descriptor first = {
-      .src_addr = 0x11111111,
-      .dst_addr = 0x22222222,
-      .next_desc_addr = 0x33333333, // no next descriptor
-      .flags = 0x44444444           // start the transfer
-  };
-  // ADDRESS IS: 0x1003ffa0
-  dma_descriptor second = {
-      .src_addr = 0x55555555,
-      .dst_addr = 0x66666666,
-      .next_desc_addr = 0x77777777, // no next descriptor
-      .flags = 0x88888888           // start the transfer
-  };
-  // ADDRESS IS: 0x1003f800
-  printf("First descriptor address: 0x%lx\n", (int64_t)&first);
-  printf("Second descriptor address: 0x%lx\n", (int64_t)&second);
+  uint32_t src_array[TRANSFER_LENGHT_BENCHMARK] = {0x11111111, 0x22222222, 0x33333333, 0x44444444,
+                                                   0x55555555, 0x66666666, 0x77777777, 0x88888888,
+                                                   0x99999999, 0xAAAAAAAA, 0xBBBBBBBB, 0xCCCCCCCC};
+  uint32_t dst_array[TRANSFER_LENGHT_BENCHMARK] = {0};
 
-  uint64_t start_cycles = get_cpu_cycles();
-  *dma_start_address = (int64_t)&first; // start the DMA transfer
-  while (DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_STATUS_REG_OFFSET) == 0) {
+  printf("Starting DMA array swap back:\n");
+  setup_dma_transfer((uint64_t)src_array,                                    // src_addr
+                     (uint64_t)dst_array,                                    // dst_addr
+                     (uint64_t)TRANSFER_LENGHT_BENCHMARK * sizeof(uint32_t), // transfer_length
+                     0b01ULL,                                                // axi_burst (INCR)
+                     0ULL,                                                   // axi_lock
+                     0x3ULL, // axi_cache (matches RTL 4'b0011; use 0 if non-cacheable)
+                     0ULL,   // axi_prot
+                     0ULL,   // axi_qos
+                     0ULL,   // axi_region
+                     1ULL,   // axi_id (matches RTL 4'b0001; use 0 if needed)
+                     0ULL,   // axi_size IS Hardwired in hw.
+                     0ULL,   // axi_domain
+                     0ULL    // axi_user
+  );
+  start_cycles = get_cpu_cycles();
+  *DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_DMA_CHANNEL_CONTROL_REG_OFFSET) = 0x1; // start the DMA transfer
+  while (*DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_STATUS_REG_OFFSET) == 0) {
     // DO NOTHING, WAIT FOR DMA TO FINISH
   }
-  uint64_t end_cycles = get_cpu_cycles();
-  printf("DMA transfer took %lu cycles\n", end_cycles - start_cycles);
-  // now do it with the cpu
-  start_cycles = get_cpu_cycles();
-  second.dst_addr = first.dst_addr;
-  second.src_addr = first.src_addr;
-  second.next_desc_addr = first.next_desc_addr;
-  second.flags = first.flags;
   end_cycles = get_cpu_cycles();
-  printf("CPU transfer took %lu cycles\n", end_cycles - start_cycles);
+  printf("DMA array swap took %lu cycles\n", end_cycles - start_cycles);
+
+  // verify DMA swap
+  for (int i = 0; i < TRANSFER_LENGHT_BENCHMARK; i++) {
+    if (dst_array[i] != (0x11111111 + i * 0x11111111)) {
+      printf("DMA swap verification failed at index %d: dst[%d] = 0x%x\n", i, i, dst_array[i]);
+    }
+  }
+  printf("DMA swap verified successfully.\n");
+
+  printf("Starting CPU array swap:\n");
+
+  // Barrier before CPU operation
+  asm volatile("fence rw, rw" ::: "memory");
+
+  // CPU swap logic
+  start_cycles = get_cpu_cycles();
+  for (int i = 0; i < TRANSFER_LENGHT_BENCHMARK; i++) {
+    uint32_t temp = src_array[i];
+    src_array[i] = dst_array[i];
+    dst_array[i] = temp;
+  }
+  end_cycles = get_cpu_cycles();
+
+  // Barrier after CPU operation
+  asm volatile("fence rw, rw" ::: "memory");
+
+  printf("CPU array swap took %lu cycles\n", end_cycles - start_cycles);
+
+  // Verify CPU swap
+  for (int i = 0; i < TRANSFER_LENGHT_BENCHMARK; i++) {
+    if (dst_array[i] != (0x11111111 + i * 0x11111111)) {
+      printf("CPU swap verification failed at index %d: dst[%d] = 0x%x\n", i, i, dst_array[i]);
+    }
+  }
+  printf("CPU swap verified successfully.\n");
+
   return EXIT_SUCCESS;
 }

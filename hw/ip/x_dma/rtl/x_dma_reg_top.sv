@@ -99,6 +99,45 @@ module x_dma_reg_top #(
     logic [ 1:0] src_data_type_qs;
     logic [ 1:0] src_data_type_wd;
     logic        src_data_type_we;
+    logic        dma_channel_control_chan_0_cntrl_qs;
+    logic        dma_channel_control_chan_0_cntrl_wd;
+    logic        dma_channel_control_chan_0_cntrl_we;
+    logic        dma_channel_control_chan_1_cntrl_qs;
+    logic        dma_channel_control_chan_1_cntrl_wd;
+    logic        dma_channel_control_chan_1_cntrl_we;
+    logic [ 1:0] axi_options_qs;
+    logic [ 1:0] axi_options_wd;
+    logic        axi_options_we;
+    logic [ 1:0] src_axi_opt_burst_qs;
+    logic [ 1:0] src_axi_opt_burst_wd;
+    logic        src_axi_opt_burst_we;
+    logic        src_axi_opt_lock_qs;
+    logic        src_axi_opt_lock_wd;
+    logic        src_axi_opt_lock_we;
+    logic [ 3:0] src_axi_opt_cache_qs;
+    logic [ 3:0] src_axi_opt_cache_wd;
+    logic        src_axi_opt_cache_we;
+    logic [ 2:0] src_axi_opt_prot_qs;
+    logic [ 2:0] src_axi_opt_prot_wd;
+    logic        src_axi_opt_prot_we;
+    logic [ 3:0] src_axi_opt_qos_qs;
+    logic [ 3:0] src_axi_opt_qos_wd;
+    logic        src_axi_opt_qos_we;
+    logic [ 3:0] src_axi_opt_region_qs;
+    logic [ 3:0] src_axi_opt_region_wd;
+    logic        src_axi_opt_region_we;
+    logic [ 3:0] src_axi_opt_axi_id_qs;
+    logic [ 3:0] src_axi_opt_axi_id_wd;
+    logic        src_axi_opt_axi_id_we;
+    logic [ 2:0] src_axi_opt_size_qs;
+    logic [ 2:0] src_axi_opt_size_wd;
+    logic        src_axi_opt_size_we;
+    logic [ 1:0] src_axi_opt_domain_qs;
+    logic [ 1:0] src_axi_opt_domain_wd;
+    logic        src_axi_opt_domain_we;
+    logic [ 4:0] src_axi_opt_user_qs;
+    logic [ 4:0] src_axi_opt_user_wd;
+    logic        src_axi_opt_user_we;
     logic [ 1:0] dst_data_type_qs;
     logic [ 1:0] dst_data_type_wd;
     logic        dst_data_type_we;
@@ -414,6 +453,349 @@ module x_dma_reg_top #(
 
         // to register interface (read)
         .qs(src_data_type_qs)
+    );
+
+
+    // R[dma_channel_control]: V(False)
+
+    //   F[chan_0_cntrl]: 0:0
+    prim_subreg #(
+        .DW      (1),
+        .SWACCESS("RW"),
+        .RESVAL  (1'h0)
+    ) u_dma_channel_control_chan_0_cntrl (
+        .clk_i (clk_i),
+        .rst_ni(rst_ni),
+
+        // from register interface
+        .we(dma_channel_control_chan_0_cntrl_we),
+        .wd(dma_channel_control_chan_0_cntrl_wd),
+
+        // from internal hardware
+        .de(hw2reg.dma_channel_control.chan_0_cntrl.de),
+        .d (hw2reg.dma_channel_control.chan_0_cntrl.d),
+
+        // to internal hardware
+        .qe(),
+        .q (reg2hw.dma_channel_control.chan_0_cntrl.q),
+
+        // to register interface (read)
+        .qs(dma_channel_control_chan_0_cntrl_qs)
+    );
+
+
+    //   F[chan_1_cntrl]: 1:1
+    prim_subreg #(
+        .DW      (1),
+        .SWACCESS("RW"),
+        .RESVAL  (1'h0)
+    ) u_dma_channel_control_chan_1_cntrl (
+        .clk_i (clk_i),
+        .rst_ni(rst_ni),
+
+        // from register interface
+        .we(dma_channel_control_chan_1_cntrl_we),
+        .wd(dma_channel_control_chan_1_cntrl_wd),
+
+        // from internal hardware
+        .de(hw2reg.dma_channel_control.chan_1_cntrl.de),
+        .d (hw2reg.dma_channel_control.chan_1_cntrl.d),
+
+        // to internal hardware
+        .qe(),
+        .q (reg2hw.dma_channel_control.chan_1_cntrl.q),
+
+        // to register interface (read)
+        .qs(dma_channel_control_chan_1_cntrl_qs)
+    );
+
+
+    // R[axi_options]: V(False)
+
+    prim_subreg #(
+        .DW      (2),
+        .SWACCESS("RW"),
+        .RESVAL  (2'h0)
+    ) u_axi_options (
+        .clk_i (clk_i),
+        .rst_ni(rst_ni),
+
+        // from register interface
+        .we(axi_options_we),
+        .wd(axi_options_wd),
+
+        // from internal hardware
+        .de(1'b0),
+        .d ('0),
+
+        // to internal hardware
+        .qe(),
+        .q (reg2hw.axi_options.q),
+
+        // to register interface (read)
+        .qs(axi_options_qs)
+    );
+
+
+    // R[src_axi_opt]: V(False)
+
+    //   F[burst]: 1:0
+    prim_subreg #(
+        .DW      (2),
+        .SWACCESS("RW"),
+        .RESVAL  (2'h1)
+    ) u_src_axi_opt_burst (
+        .clk_i (clk_i),
+        .rst_ni(rst_ni),
+
+        // from register interface
+        .we(src_axi_opt_burst_we),
+        .wd(src_axi_opt_burst_wd),
+
+        // from internal hardware
+        .de(1'b0),
+        .d ('0),
+
+        // to internal hardware
+        .qe(),
+        .q (reg2hw.src_axi_opt.burst.q),
+
+        // to register interface (read)
+        .qs(src_axi_opt_burst_qs)
+    );
+
+
+    //   F[lock]: 2:2
+    prim_subreg #(
+        .DW      (1),
+        .SWACCESS("RW"),
+        .RESVAL  (1'h0)
+    ) u_src_axi_opt_lock (
+        .clk_i (clk_i),
+        .rst_ni(rst_ni),
+
+        // from register interface
+        .we(src_axi_opt_lock_we),
+        .wd(src_axi_opt_lock_wd),
+
+        // from internal hardware
+        .de(1'b0),
+        .d ('0),
+
+        // to internal hardware
+        .qe(),
+        .q (reg2hw.src_axi_opt.lock.q),
+
+        // to register interface (read)
+        .qs(src_axi_opt_lock_qs)
+    );
+
+
+    //   F[cache]: 6:3
+    prim_subreg #(
+        .DW      (4),
+        .SWACCESS("RW"),
+        .RESVAL  (4'h3)
+    ) u_src_axi_opt_cache (
+        .clk_i (clk_i),
+        .rst_ni(rst_ni),
+
+        // from register interface
+        .we(src_axi_opt_cache_we),
+        .wd(src_axi_opt_cache_wd),
+
+        // from internal hardware
+        .de(1'b0),
+        .d ('0),
+
+        // to internal hardware
+        .qe(),
+        .q (reg2hw.src_axi_opt.cache.q),
+
+        // to register interface (read)
+        .qs(src_axi_opt_cache_qs)
+    );
+
+
+    //   F[prot]: 9:7
+    prim_subreg #(
+        .DW      (3),
+        .SWACCESS("RW"),
+        .RESVAL  (3'h0)
+    ) u_src_axi_opt_prot (
+        .clk_i (clk_i),
+        .rst_ni(rst_ni),
+
+        // from register interface
+        .we(src_axi_opt_prot_we),
+        .wd(src_axi_opt_prot_wd),
+
+        // from internal hardware
+        .de(1'b0),
+        .d ('0),
+
+        // to internal hardware
+        .qe(),
+        .q (reg2hw.src_axi_opt.prot.q),
+
+        // to register interface (read)
+        .qs(src_axi_opt_prot_qs)
+    );
+
+
+    //   F[qos]: 13:10
+    prim_subreg #(
+        .DW      (4),
+        .SWACCESS("RW"),
+        .RESVAL  (4'h0)
+    ) u_src_axi_opt_qos (
+        .clk_i (clk_i),
+        .rst_ni(rst_ni),
+
+        // from register interface
+        .we(src_axi_opt_qos_we),
+        .wd(src_axi_opt_qos_wd),
+
+        // from internal hardware
+        .de(1'b0),
+        .d ('0),
+
+        // to internal hardware
+        .qe(),
+        .q (reg2hw.src_axi_opt.qos.q),
+
+        // to register interface (read)
+        .qs(src_axi_opt_qos_qs)
+    );
+
+
+    //   F[region]: 17:14
+    prim_subreg #(
+        .DW      (4),
+        .SWACCESS("RW"),
+        .RESVAL  (4'h0)
+    ) u_src_axi_opt_region (
+        .clk_i (clk_i),
+        .rst_ni(rst_ni),
+
+        // from register interface
+        .we(src_axi_opt_region_we),
+        .wd(src_axi_opt_region_wd),
+
+        // from internal hardware
+        .de(1'b0),
+        .d ('0),
+
+        // to internal hardware
+        .qe(),
+        .q (reg2hw.src_axi_opt.region.q),
+
+        // to register interface (read)
+        .qs(src_axi_opt_region_qs)
+    );
+
+
+    //   F[axi_id]: 21:18
+    prim_subreg #(
+        .DW      (4),
+        .SWACCESS("RW"),
+        .RESVAL  (4'h1)
+    ) u_src_axi_opt_axi_id (
+        .clk_i (clk_i),
+        .rst_ni(rst_ni),
+
+        // from register interface
+        .we(src_axi_opt_axi_id_we),
+        .wd(src_axi_opt_axi_id_wd),
+
+        // from internal hardware
+        .de(1'b0),
+        .d ('0),
+
+        // to internal hardware
+        .qe(),
+        .q (reg2hw.src_axi_opt.axi_id.q),
+
+        // to register interface (read)
+        .qs(src_axi_opt_axi_id_qs)
+    );
+
+
+    //   F[size]: 24:22
+    prim_subreg #(
+        .DW      (3),
+        .SWACCESS("RW"),
+        .RESVAL  (3'h3)
+    ) u_src_axi_opt_size (
+        .clk_i (clk_i),
+        .rst_ni(rst_ni),
+
+        // from register interface
+        .we(src_axi_opt_size_we),
+        .wd(src_axi_opt_size_wd),
+
+        // from internal hardware
+        .de(1'b0),
+        .d ('0),
+
+        // to internal hardware
+        .qe(),
+        .q (reg2hw.src_axi_opt.size.q),
+
+        // to register interface (read)
+        .qs(src_axi_opt_size_qs)
+    );
+
+
+    //   F[domain]: 26:25
+    prim_subreg #(
+        .DW      (2),
+        .SWACCESS("RW"),
+        .RESVAL  (2'h0)
+    ) u_src_axi_opt_domain (
+        .clk_i (clk_i),
+        .rst_ni(rst_ni),
+
+        // from register interface
+        .we(src_axi_opt_domain_we),
+        .wd(src_axi_opt_domain_wd),
+
+        // from internal hardware
+        .de(1'b0),
+        .d ('0),
+
+        // to internal hardware
+        .qe(),
+        .q (reg2hw.src_axi_opt.domain.q),
+
+        // to register interface (read)
+        .qs(src_axi_opt_domain_qs)
+    );
+
+
+    //   F[user]: 31:27
+    prim_subreg #(
+        .DW      (5),
+        .SWACCESS("RW"),
+        .RESVAL  (5'h0)
+    ) u_src_axi_opt_user (
+        .clk_i (clk_i),
+        .rst_ni(rst_ni),
+
+        // from register interface
+        .we(src_axi_opt_user_we),
+        .wd(src_axi_opt_user_wd),
+
+        // from internal hardware
+        .de(1'b0),
+        .d ('0),
+
+        // to internal hardware
+        .qe(),
+        .q (reg2hw.src_axi_opt.user.q),
+
+        // to register interface (read)
+        .qs(src_axi_opt_user_qs)
     );
 
 
@@ -801,7 +1183,7 @@ module x_dma_reg_top #(
 
 
 
-    logic [23:0] addr_hit;
+    logic [26:0] addr_hit;
     always_comb begin
         addr_hit     = '0;
         addr_hit[0]  = (reg_addr == X_DMA_SRC_PTR_OFFSET);
@@ -814,20 +1196,23 @@ module x_dma_reg_top #(
         addr_hit[7]  = (reg_addr == X_DMA_DST_PTR_INC_D1_OFFSET);
         addr_hit[8]  = (reg_addr == X_DMA_DST_PTR_INC_D2_OFFSET);
         addr_hit[9]  = (reg_addr == X_DMA_SRC_DATA_TYPE_OFFSET);
-        addr_hit[10] = (reg_addr == X_DMA_DST_DATA_TYPE_OFFSET);
-        addr_hit[11] = (reg_addr == X_DMA_SIGN_EXT_OFFSET);
-        addr_hit[12] = (reg_addr == X_DMA_MODE_OFFSET);
-        addr_hit[13] = (reg_addr == X_DMA_DIM_CONFIG_OFFSET);
-        addr_hit[14] = (reg_addr == X_DMA_DIM_INV_OFFSET);
-        addr_hit[15] = (reg_addr == X_DMA_PAD_TOP_OFFSET);
-        addr_hit[16] = (reg_addr == X_DMA_PAD_BOTTOM_OFFSET);
-        addr_hit[17] = (reg_addr == X_DMA_PAD_RIGHT_OFFSET);
-        addr_hit[18] = (reg_addr == X_DMA_PAD_LEFT_OFFSET);
-        addr_hit[19] = (reg_addr == X_DMA_WINDOW_SIZE_OFFSET);
-        addr_hit[20] = (reg_addr == X_DMA_WINDOW_COUNT_OFFSET);
-        addr_hit[21] = (reg_addr == X_DMA_INTERRUPT_EN_OFFSET);
-        addr_hit[22] = (reg_addr == X_DMA_TRANSACTION_IFR_OFFSET);
-        addr_hit[23] = (reg_addr == X_DMA_WINDOW_IFR_OFFSET);
+        addr_hit[10] = (reg_addr == X_DMA_DMA_CHANNEL_CONTROL_OFFSET);
+        addr_hit[11] = (reg_addr == X_DMA_AXI_OPTIONS_OFFSET);
+        addr_hit[12] = (reg_addr == X_DMA_SRC_AXI_OPT_OFFSET);
+        addr_hit[13] = (reg_addr == X_DMA_DST_DATA_TYPE_OFFSET);
+        addr_hit[14] = (reg_addr == X_DMA_SIGN_EXT_OFFSET);
+        addr_hit[15] = (reg_addr == X_DMA_MODE_OFFSET);
+        addr_hit[16] = (reg_addr == X_DMA_DIM_CONFIG_OFFSET);
+        addr_hit[17] = (reg_addr == X_DMA_DIM_INV_OFFSET);
+        addr_hit[18] = (reg_addr == X_DMA_PAD_TOP_OFFSET);
+        addr_hit[19] = (reg_addr == X_DMA_PAD_BOTTOM_OFFSET);
+        addr_hit[20] = (reg_addr == X_DMA_PAD_RIGHT_OFFSET);
+        addr_hit[21] = (reg_addr == X_DMA_PAD_LEFT_OFFSET);
+        addr_hit[22] = (reg_addr == X_DMA_WINDOW_SIZE_OFFSET);
+        addr_hit[23] = (reg_addr == X_DMA_WINDOW_COUNT_OFFSET);
+        addr_hit[24] = (reg_addr == X_DMA_INTERRUPT_EN_OFFSET);
+        addr_hit[25] = (reg_addr == X_DMA_TRANSACTION_IFR_OFFSET);
+        addr_hit[26] = (reg_addr == X_DMA_WINDOW_IFR_OFFSET);
     end
 
     assign addrmiss = (reg_re || reg_we) ? ~|addr_hit : 1'b0;
@@ -858,79 +1243,121 @@ module x_dma_reg_top #(
                (addr_hit[20] & (|(X_DMA_PERMIT[20] & ~reg_be))) |
                (addr_hit[21] & (|(X_DMA_PERMIT[21] & ~reg_be))) |
                (addr_hit[22] & (|(X_DMA_PERMIT[22] & ~reg_be))) |
-               (addr_hit[23] & (|(X_DMA_PERMIT[23] & ~reg_be)))));
+               (addr_hit[23] & (|(X_DMA_PERMIT[23] & ~reg_be))) |
+               (addr_hit[24] & (|(X_DMA_PERMIT[24] & ~reg_be))) |
+               (addr_hit[25] & (|(X_DMA_PERMIT[25] & ~reg_be))) |
+               (addr_hit[26] & (|(X_DMA_PERMIT[26] & ~reg_be)))));
     end
 
-    assign src_ptr_we                       = addr_hit[0] & reg_we & !reg_error;
-    assign src_ptr_wd                       = reg_wdata[31:0];
+    assign src_ptr_we                          = addr_hit[0] & reg_we & !reg_error;
+    assign src_ptr_wd                          = reg_wdata[31:0];
 
-    assign dst_ptr_we                       = addr_hit[1] & reg_we & !reg_error;
-    assign dst_ptr_wd                       = reg_wdata[31:0];
+    assign dst_ptr_we                          = addr_hit[1] & reg_we & !reg_error;
+    assign dst_ptr_wd                          = reg_wdata[31:0];
 
-    assign size_d1_we                       = addr_hit[2] & reg_we & !reg_error;
-    assign size_d1_wd                       = reg_wdata[15:0];
+    assign size_d1_we                          = addr_hit[2] & reg_we & !reg_error;
+    assign size_d1_wd                          = reg_wdata[15:0];
 
-    assign size_d2_we                       = addr_hit[3] & reg_we & !reg_error;
-    assign size_d2_wd                       = reg_wdata[15:0];
+    assign size_d2_we                          = addr_hit[3] & reg_we & !reg_error;
+    assign size_d2_wd                          = reg_wdata[15:0];
 
-    assign status_ready_re                  = addr_hit[4] & reg_re & !reg_error;
+    assign status_ready_re                     = addr_hit[4] & reg_re & !reg_error;
 
-    assign status_transfer_done_re          = addr_hit[4] & reg_re & !reg_error;
+    assign status_transfer_done_re             = addr_hit[4] & reg_re & !reg_error;
 
-    assign src_ptr_inc_d1_we                = addr_hit[5] & reg_we & !reg_error;
-    assign src_ptr_inc_d1_wd                = reg_wdata[5:0];
+    assign src_ptr_inc_d1_we                   = addr_hit[5] & reg_we & !reg_error;
+    assign src_ptr_inc_d1_wd                   = reg_wdata[5:0];
 
-    assign src_ptr_inc_d2_we                = addr_hit[6] & reg_we & !reg_error;
-    assign src_ptr_inc_d2_wd                = reg_wdata[22:0];
+    assign src_ptr_inc_d2_we                   = addr_hit[6] & reg_we & !reg_error;
+    assign src_ptr_inc_d2_wd                   = reg_wdata[22:0];
 
-    assign dst_ptr_inc_d1_we                = addr_hit[7] & reg_we & !reg_error;
-    assign dst_ptr_inc_d1_wd                = reg_wdata[5:0];
+    assign dst_ptr_inc_d1_we                   = addr_hit[7] & reg_we & !reg_error;
+    assign dst_ptr_inc_d1_wd                   = reg_wdata[5:0];
 
-    assign dst_ptr_inc_d2_we                = addr_hit[8] & reg_we & !reg_error;
-    assign dst_ptr_inc_d2_wd                = reg_wdata[22:0];
+    assign dst_ptr_inc_d2_we                   = addr_hit[8] & reg_we & !reg_error;
+    assign dst_ptr_inc_d2_wd                   = reg_wdata[22:0];
 
-    assign src_data_type_we                 = addr_hit[9] & reg_we & !reg_error;
-    assign src_data_type_wd                 = reg_wdata[1:0];
+    assign src_data_type_we                    = addr_hit[9] & reg_we & !reg_error;
+    assign src_data_type_wd                    = reg_wdata[1:0];
 
-    assign dst_data_type_we                 = addr_hit[10] & reg_we & !reg_error;
-    assign dst_data_type_wd                 = reg_wdata[1:0];
+    assign dma_channel_control_chan_0_cntrl_we = addr_hit[10] & reg_we & !reg_error;
+    assign dma_channel_control_chan_0_cntrl_wd = reg_wdata[0];
 
-    assign sign_ext_we                      = addr_hit[11] & reg_we & !reg_error;
-    assign sign_ext_wd                      = reg_wdata[0];
+    assign dma_channel_control_chan_1_cntrl_we = addr_hit[10] & reg_we & !reg_error;
+    assign dma_channel_control_chan_1_cntrl_wd = reg_wdata[1];
 
-    assign mode_we                          = addr_hit[12] & reg_we & !reg_error;
-    assign mode_wd                          = reg_wdata[1:0];
+    assign axi_options_we                      = addr_hit[11] & reg_we & !reg_error;
+    assign axi_options_wd                      = reg_wdata[1:0];
 
-    assign dim_config_we                    = addr_hit[13] & reg_we & !reg_error;
-    assign dim_config_wd                    = reg_wdata[0];
+    assign src_axi_opt_burst_we                = addr_hit[12] & reg_we & !reg_error;
+    assign src_axi_opt_burst_wd                = reg_wdata[1:0];
 
-    assign dim_inv_we                       = addr_hit[14] & reg_we & !reg_error;
-    assign dim_inv_wd                       = reg_wdata[0];
+    assign src_axi_opt_lock_we                 = addr_hit[12] & reg_we & !reg_error;
+    assign src_axi_opt_lock_wd                 = reg_wdata[2];
 
-    assign pad_top_we                       = addr_hit[15] & reg_we & !reg_error;
-    assign pad_top_wd                       = reg_wdata[5:0];
+    assign src_axi_opt_cache_we                = addr_hit[12] & reg_we & !reg_error;
+    assign src_axi_opt_cache_wd                = reg_wdata[6:3];
 
-    assign pad_bottom_we                    = addr_hit[16] & reg_we & !reg_error;
-    assign pad_bottom_wd                    = reg_wdata[5:0];
+    assign src_axi_opt_prot_we                 = addr_hit[12] & reg_we & !reg_error;
+    assign src_axi_opt_prot_wd                 = reg_wdata[9:7];
 
-    assign pad_right_we                     = addr_hit[17] & reg_we & !reg_error;
-    assign pad_right_wd                     = reg_wdata[5:0];
+    assign src_axi_opt_qos_we                  = addr_hit[12] & reg_we & !reg_error;
+    assign src_axi_opt_qos_wd                  = reg_wdata[13:10];
 
-    assign pad_left_we                      = addr_hit[18] & reg_we & !reg_error;
-    assign pad_left_wd                      = reg_wdata[5:0];
+    assign src_axi_opt_region_we               = addr_hit[12] & reg_we & !reg_error;
+    assign src_axi_opt_region_wd               = reg_wdata[17:14];
 
-    assign window_size_we                   = addr_hit[19] & reg_we & !reg_error;
-    assign window_size_wd                   = reg_wdata[12:0];
+    assign src_axi_opt_axi_id_we               = addr_hit[12] & reg_we & !reg_error;
+    assign src_axi_opt_axi_id_wd               = reg_wdata[21:18];
 
-    assign interrupt_en_transaction_done_we = addr_hit[21] & reg_we & !reg_error;
-    assign interrupt_en_transaction_done_wd = reg_wdata[0];
+    assign src_axi_opt_size_we                 = addr_hit[12] & reg_we & !reg_error;
+    assign src_axi_opt_size_wd                 = reg_wdata[24:22];
 
-    assign interrupt_en_window_done_we      = addr_hit[21] & reg_we & !reg_error;
-    assign interrupt_en_window_done_wd      = reg_wdata[1];
+    assign src_axi_opt_domain_we               = addr_hit[12] & reg_we & !reg_error;
+    assign src_axi_opt_domain_wd               = reg_wdata[26:25];
 
-    assign transaction_ifr_re               = addr_hit[22] & reg_re & !reg_error;
+    assign src_axi_opt_user_we                 = addr_hit[12] & reg_we & !reg_error;
+    assign src_axi_opt_user_wd                 = reg_wdata[31:27];
 
-    assign window_ifr_re                    = addr_hit[23] & reg_re & !reg_error;
+    assign dst_data_type_we                    = addr_hit[13] & reg_we & !reg_error;
+    assign dst_data_type_wd                    = reg_wdata[1:0];
+
+    assign sign_ext_we                         = addr_hit[14] & reg_we & !reg_error;
+    assign sign_ext_wd                         = reg_wdata[0];
+
+    assign mode_we                             = addr_hit[15] & reg_we & !reg_error;
+    assign mode_wd                             = reg_wdata[1:0];
+
+    assign dim_config_we                       = addr_hit[16] & reg_we & !reg_error;
+    assign dim_config_wd                       = reg_wdata[0];
+
+    assign dim_inv_we                          = addr_hit[17] & reg_we & !reg_error;
+    assign dim_inv_wd                          = reg_wdata[0];
+
+    assign pad_top_we                          = addr_hit[18] & reg_we & !reg_error;
+    assign pad_top_wd                          = reg_wdata[5:0];
+
+    assign pad_bottom_we                       = addr_hit[19] & reg_we & !reg_error;
+    assign pad_bottom_wd                       = reg_wdata[5:0];
+
+    assign pad_right_we                        = addr_hit[20] & reg_we & !reg_error;
+    assign pad_right_wd                        = reg_wdata[5:0];
+
+    assign pad_left_we                         = addr_hit[21] & reg_we & !reg_error;
+    assign pad_left_wd                         = reg_wdata[5:0];
+
+    assign window_size_we                      = addr_hit[22] & reg_we & !reg_error;
+    assign window_size_wd                      = reg_wdata[12:0];
+
+    assign interrupt_en_transaction_done_we    = addr_hit[24] & reg_we & !reg_error;
+    assign interrupt_en_transaction_done_wd    = reg_wdata[0];
+
+    assign interrupt_en_window_done_we         = addr_hit[24] & reg_we & !reg_error;
+    assign interrupt_en_window_done_wd         = reg_wdata[1];
+
+    assign transaction_ifr_re                  = addr_hit[25] & reg_re & !reg_error;
+
+    assign window_ifr_re                       = addr_hit[26] & reg_re & !reg_error;
 
     // Read data return
     always_comb begin
@@ -978,59 +1405,81 @@ module x_dma_reg_top #(
             end
 
             addr_hit[10]: begin
-                reg_rdata_next[1:0] = dst_data_type_qs;
+                reg_rdata_next[0] = dma_channel_control_chan_0_cntrl_qs;
+                reg_rdata_next[1] = dma_channel_control_chan_1_cntrl_qs;
             end
 
             addr_hit[11]: begin
-                reg_rdata_next[0] = sign_ext_qs;
+                reg_rdata_next[1:0] = axi_options_qs;
             end
 
             addr_hit[12]: begin
-                reg_rdata_next[1:0] = mode_qs;
+                reg_rdata_next[1:0]   = src_axi_opt_burst_qs;
+                reg_rdata_next[2]     = src_axi_opt_lock_qs;
+                reg_rdata_next[6:3]   = src_axi_opt_cache_qs;
+                reg_rdata_next[9:7]   = src_axi_opt_prot_qs;
+                reg_rdata_next[13:10] = src_axi_opt_qos_qs;
+                reg_rdata_next[17:14] = src_axi_opt_region_qs;
+                reg_rdata_next[21:18] = src_axi_opt_axi_id_qs;
+                reg_rdata_next[24:22] = src_axi_opt_size_qs;
+                reg_rdata_next[26:25] = src_axi_opt_domain_qs;
+                reg_rdata_next[31:27] = src_axi_opt_user_qs;
             end
 
             addr_hit[13]: begin
-                reg_rdata_next[0] = dim_config_qs;
+                reg_rdata_next[1:0] = dst_data_type_qs;
             end
 
             addr_hit[14]: begin
-                reg_rdata_next[0] = dim_inv_qs;
+                reg_rdata_next[0] = sign_ext_qs;
             end
 
             addr_hit[15]: begin
-                reg_rdata_next[5:0] = pad_top_qs;
+                reg_rdata_next[1:0] = mode_qs;
             end
 
             addr_hit[16]: begin
-                reg_rdata_next[5:0] = pad_bottom_qs;
+                reg_rdata_next[0] = dim_config_qs;
             end
 
             addr_hit[17]: begin
-                reg_rdata_next[5:0] = pad_right_qs;
+                reg_rdata_next[0] = dim_inv_qs;
             end
 
             addr_hit[18]: begin
-                reg_rdata_next[5:0] = pad_left_qs;
+                reg_rdata_next[5:0] = pad_top_qs;
             end
 
             addr_hit[19]: begin
-                reg_rdata_next[12:0] = window_size_qs;
+                reg_rdata_next[5:0] = pad_bottom_qs;
             end
 
             addr_hit[20]: begin
-                reg_rdata_next[7:0] = window_count_qs;
+                reg_rdata_next[5:0] = pad_right_qs;
             end
 
             addr_hit[21]: begin
+                reg_rdata_next[5:0] = pad_left_qs;
+            end
+
+            addr_hit[22]: begin
+                reg_rdata_next[12:0] = window_size_qs;
+            end
+
+            addr_hit[23]: begin
+                reg_rdata_next[7:0] = window_count_qs;
+            end
+
+            addr_hit[24]: begin
                 reg_rdata_next[0] = interrupt_en_transaction_done_qs;
                 reg_rdata_next[1] = interrupt_en_window_done_qs;
             end
 
-            addr_hit[22]: begin
+            addr_hit[25]: begin
                 reg_rdata_next[0] = transaction_ifr_qs;
             end
 
-            addr_hit[23]: begin
+            addr_hit[26]: begin
                 reg_rdata_next[0] = window_ifr_qs;
             end
 
