@@ -63,7 +63,3 @@ make app COMPILER=clang COMPILER_PREFIX=riscv32-unknown-
 ```
 
 The toolchain must support the 64-bit `rv64gc` ISA and the `lp64d` ABI. With Clang, the LLD linker is used by default; pass `CLANG_LINKER_USE_LD=1` to link with the GCC linker instead.
-
-## Compiling FreeRTOS based applications
-
-The build system includes FreeRTOS when the name of the application contains `freertos`. X-ALP does not ship FreeRTOS applications yet.
