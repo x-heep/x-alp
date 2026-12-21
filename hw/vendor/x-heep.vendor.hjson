@@ -46,7 +46,6 @@
     {from: "hw/vendor/pulp_platform_serial_link_common.core", to: "pulp_platform_serial_link_common.core"},
     {from: "hw/vendor/pulp_platform/axi_slice", to: "pulp_platform/axi_slice"},
     {from: "hw/vendor/pulp_platform_axi_slice.core", to: "pulp_platform_axi_slice.core"},
-    
     {from: "hw/vendor/lowrisc/opentitan", to: "lowrisc/opentitan"},
   ],
 
