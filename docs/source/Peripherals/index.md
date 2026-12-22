@@ -88,6 +88,29 @@ To switch ways between cache and scratchpad, write the new mask to `CFG_SPM`, wr
 
 A slot of the peripheral domain forwarded to the `ext_reg_req_o`/`ext_reg_rsp_i` port of the `x_alp` top level, to connect the registers of a peripheral outside X-ALP. See [eXtending hardware](../Extending/eXtendingHW.md).
 
+## Serial link (`serial_link_reg`)
+
+The configuration registers of the [PULP serial link](https://github.com/pulp-platform/serial_link), a source-synchronous DDR link that carries AXI transactions between two chips (one channel, 4 lanes, 32-bit AXI on the link). The link itself is in `serial_link_xalp_wrapper` (`hw/ip/serial_link`), instantiated outside X-ALP, in the testbench, and connected to three ports of the `x_alp` top level:
+
+| Port | Use |
+|------|-----|
+| `ext_slv` | TX: the AXI transactions of X-ALP to the external slaves window (`EXT_SLAVES_BASE_ADDRESS`) are sent on the link |
+| `ext_mst` | RX: the AXI transactions received from the link enter X-ALP as an external master |
+| `serial_link_reg_req_o`/`serial_link_reg_rsp_i` | The configuration registers, at `SERIAL_LINK_REG_START_ADDRESS` |
+
+The wrapper remaps the addresses: on TX it subtracts `TX_BASE` (the external slaves window), on RX it adds `RX_BASE` (the LLC). A write to `EXT_SLAVES_BASE_ADDRESS + off` therefore lands at `base + off` in the memory of the other side, where `base` is the receive base of that side (`LLC_START_ADDRESS` for another X-ALP).
+
+The main registers are:
+
+| Register | Description |
+|----------|-------------|
+| `CTRL` | `CLK_ENA` enables the link clock, `RESET_N` releases its reset, `AXI_IN_ISOLATE`/`AXI_OUT_ISOLATE` isolate its AXI ports |
+| `ISOLATED` | Set while the AXI ports are isolated |
+
+To bring up the link, enable the clock with the ports isolated, release the reset, then clear the isolation and wait until `ISOLATED` reads `0`:
+
+The register header and documentation are `sw/device/lib/drivers/serial_link/serial_link_regs.h` and `serial_link_regs.md`. AXI writes with different IDs can be reordered across the link, so a program that signals the end of a transfer with a flag must issue a `fence` between the data and the flag. `sw/applications/serial_link_test` exchanges data with itself (loopback) or with another X-ALP, `sw/applications/serial_link_test_xheep` with X-HEEP. To simulate them, see [Simulating the serial link](../How_to/Simulate.md#simulating-the-serial-link).
+
 ## Pad control (`pad_control`)
 
 The pad control registers, generated from the [pad configuration](../Configuration/PadConfiguration.md). It is available in {py:attr}`~xheep_gen.xalp.XAlp.AVAILABLE_PERIPHERALS` but not instantiated in the default configuration.

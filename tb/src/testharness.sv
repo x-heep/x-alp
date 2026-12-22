@@ -226,7 +226,7 @@ module testharness #(
 
 `ifdef SL_PIPE_BRIDGE
     // Link to another simulation (e.g. X-HEEP) through named pipes,
-    // see util/serial_link_xheep_bridge/sl_test.md
+    // see docs/source/How_to/Simulate.md
     sl_pipe_bridge #(
         .TX_PIPE("/tmp/sl_alp2heep"),
         .RX_PIPE("/tmp/sl_heep2alp"),
