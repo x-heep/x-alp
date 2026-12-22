@@ -7,8 +7,8 @@
 `include "axi/assign.svh"
 
 module serial_link_xalp_wrapper #(
-    parameter logic [63:0] TX_BASE = 64'hF000_0000,
-    parameter logic [63:0] RX_BASE = 64'h8000_0000,
+    parameter logic [63:0] TX_BASE = core_v_mcu_pkg::EXT_SLAVES_BUS_BASE_ADDR,
+    parameter logic [63:0] RX_BASE = core_v_mcu_pkg::LLC_BUS_BASE_ADDR,
     parameter int MaxClkDiv = 1024
 ) (
     input logic clk_i,

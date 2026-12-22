@@ -208,9 +208,7 @@ module testharness #(
     logic [serial_link_minimum_axi_pkg::NumChannels-1:0][serial_link_minimum_axi_pkg::NumLanes-1:0]
         sl_data_in, sl_data_out;
 
-    serial_link_xalp_wrapper #(
-        .RX_BASE(64'h1000_0000)
-    ) u_serial_link (
+    serial_link_xalp_wrapper u_serial_link (
         .clk_i        (clk),
         .rst_ni       (rst_n),
         .testmode_i   (1'b0),

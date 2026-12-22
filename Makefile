@@ -53,6 +53,12 @@ else
 MAX_CYCLES_ARG = --MAX_CYCLES=$(MAX_CYCLES)
 endif
 BUILD_STAMP := build/.verilator-build-stamp
+SIM_DIR := $(mkfile_path)/build/x-heep_x-alp_x-alp_0.0.1/sim-verilator
+
+SL_PAIR_DIR   := $(mkfile_path)/build/sl_pair
+SL_PAIR_TRACE ?= false
+SL_PAIR_RUN    = $(SIM_DIR)/Vtestharness +BINARY=$(BINARY) +BOOTMODE=$(BOOTMODE) $(subst --,+,$(MAX_CYCLES_ARG)) \
+                 --LOG_LEVEL=$(LOG_LEVEL) --trace=$(SL_PAIR_TRACE) --no_err=false
 
 # Testbench serial link, loopback or bridge 
 SL_MODE ?= loopback
@@ -347,6 +353,26 @@ verilator-opt:
 		$(FUSESOC_ARGS)
 	@echo "Simulation finished."
 	@cat ./build/x-heep_x-alp_x-alp_0.0.1/sim-verilator/uart0.log
+
+## Run two X-ALP simulations linked by the serial link pipe bridge.
+## Needs a bridge build: make verilator-build SL_MODE=bridge. Outputs in build/sl_pair/{a,b}
+## @param SL_PAIR_TRACE=false(default),true dump waveforms of both instances
+.PHONY: verilator-run-pair
+verilator-run-pair:
+	@grep -qs -- '-DSL_PIPE_BRIDGE=1' $(SIM_DIR)/*.vc || \
+		{ printf "\033[0;31mBuild the bridge variant first: make verilator-build SL_MODE=bridge\033[0m\n" >&2; exit 1; }
+	@[ -x $(SIM_DIR)/Vtestharness ] || \
+		{ printf "\033[0;31m$(SIM_DIR)/Vtestharness missing: is a build still running?\033[0m\n" >&2; exit 1; }
+	@rm -rf $(SL_PAIR_DIR) && mkdir -p $(SL_PAIR_DIR)/a $(SL_PAIR_DIR)/b
+	@echo "Running two X-ALP instances in $(SL_PAIR_DIR)..."
+	@cd $(SL_PAIR_DIR)/a && $(SL_PAIR_RUN) \
+		+SL_TX_PIPE=$(SL_PAIR_DIR)/a2b +SL_RX_PIPE=$(SL_PAIR_DIR)/b2a +SL_FIRST=1 > sim.log 2>&1 & pa=$$!; \
+	cd $(SL_PAIR_DIR)/b && $(SL_PAIR_RUN) \
+		+SL_TX_PIPE=$(SL_PAIR_DIR)/b2a +SL_RX_PIPE=$(SL_PAIR_DIR)/a2b +SL_FIRST=0 > sim.log 2>&1 & pb=$$!; \
+	wait $$pa; ra=$$?; wait $$pb; rb=$$?; \
+	for x in a b; do echo "===== X-ALP $$x: uart0.log ====="; cat $(SL_PAIR_DIR)/$$x/uart0.log; done; \
+	echo "Exit codes: a=$$ra b=$$rb (full logs in $(SL_PAIR_DIR)/{a,b}/sim.log)"; \
+	[ $$ra -eq 0 ] && [ $$rb -eq 0 ]
 
 ## Verilator wave viewer
 .PHONY: verilator-waves

@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE.txt for full terms and conditions.
 
-// See sl_test.md in util/serial_link_xheep_bridge
-
 #include "core_v_mcu.h"
 #include "mmio.h"
 #include "printf.h"
@@ -13,9 +11,14 @@
 #include <stdlib.h>
 
 #define NWORDS 4
-#define TIMEOUT 50000
+#define READY 0x1010
+#define DONE 0x2020
+#define TX_PATTERN 0xDEADBEEFu
+#define RX_PATTERN 0xCAFEBABEu
 #define TX_OFF 0xFE00UL
 #define RX_OFF 0x20000UL
+#define TIMEOUT 1000000
+#define LINGER 5000
 
 int main(void) {
   asm volatile("csrwi 0x7C1, 0" ::: "memory");
@@ -31,32 +34,45 @@ int main(void) {
     ;
 
   volatile uint32_t *tx = (volatile uint32_t *)(EXT_SLAVES_BASE_ADDRESS + TX_OFF);
-  volatile uint32_t *rx = (volatile uint32_t *)(0x10000000UL + RX_OFF);
+  volatile uint32_t *rx = (volatile uint32_t *)(LLC_START_ADDRESS + RX_OFF);
 
-  for (int i = 0; i < NWORDS; i++) rx[i] = 0;
+  printf("x-alp: configuration complete\n");
 
-  printf("x-alp: sending\n");
-  for (int i = 0; i < NWORDS; i++) tx[i] = 0xDEADBEEFu + i;
+  for (int i = 0; i <= NWORDS + 1; i++) rx[i] = 0;
 
-  printf("x-alp: waiting data\n");
   int t = 0;
-  while (rx[NWORDS - 1] != 0xCAFEBABEu + (NWORDS - 1)) {
+  while (rx[0] != READY) {
     if (++t > TIMEOUT) {
-      printf("x-alp: timeout\n");
-      for (int i = 0; i < NWORDS; i++) printf("rx[%d] = 0x%x\n", i, rx[i]);
+      printf("x-alp: ready timeout\n");
+      return EXIT_FAILURE;
+    }
+    tx[0] = READY;
+  }
+  tx[0] = READY;
+  printf("x-alp: ready received\n");
+
+  for (int i = 1; i <= NWORDS; i++) tx[i] = TX_PATTERN + i;
+  asm volatile("fence" ::: "memory");
+  tx[NWORDS + 1] = DONE;
+  asm volatile("fence" ::: "memory");
+
+  t = 0;
+  while (rx[NWORDS + 1] != DONE) {
+    if (++t > TIMEOUT) {
+      printf("x-alp: done timeout\n");
       return EXIT_FAILURE;
     }
   }
 
-  for (int i = 0; i < NWORDS; i++) {
-    if (rx[i] != 0xCAFEBABEu + i) {
-      printf("x-alp: error [%d]: exp 0x%x, got 0x%x\n", i, 0xCAFEBABEu + i, rx[i]);
+  for (int i = 1; i <= NWORDS; i++) {
+    if (rx[i] != RX_PATTERN + i) {
+      printf("x-alp: error [%d]: expected 0x%x, read 0x%x\n", i, RX_PATTERN + i, rx[i]);
       return EXIT_FAILURE;
     }
   }
-
-  for (int i = 0; i < NWORDS; i++) printf("rx[%d] = 0x%x\n", i, rx[i]);
 
   printf("x-alp: data exchanged successfully\n");
+  for (volatile int d = 0; d < LINGER; d++)
+    ;
   return EXIT_SUCCESS;
 }
