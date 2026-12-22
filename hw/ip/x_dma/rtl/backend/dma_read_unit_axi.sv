@@ -92,8 +92,8 @@ module dma_read_unit_axi
     assign data_buffer_full = read_data_buffer_resp_i.full;  //signal to indicate the data_buffer_ fifo is full
     assign data_buffer_alm_full = read_data_buffer_resp_i.alm_full; //next push will make the fifo full, so that we can stop pushing new requests into it
 
-    assign isUnitStall = read_buffer_empty || write_buffer_full || data_buffer_full;  //stall if there is no data to process or if the write buffer is full
-
+    assign isUnitStall = read_buffer_empty || write_buffer_full || data_buffer_full || data_buffer_alm_full;  //stall if there is no data to process or if the write buffer is full
+    //TODO check why alm_full works but full does not
     //FSM state definition. Either read or IDLE. Idea is to send forward
     //memory response via idma_rsp_t as soon as it gets back from memory, without caring for the order. Mid-end will re-order/ 
     //mantain track of the reordering logic.
@@ -198,7 +198,7 @@ module dma_read_unit_axi
             read_data_buffer_req_o.data.last = 1'b0;
             read_data_buffer_req_o.push      = 1'b0;
         end
-        if (dma_read_unit_state == DMA_READ_UNIT_WAIT_FOR_RESPONSE && !data_buffer_full) begin
+        if (dma_read_unit_state == DMA_READ_UNIT_WAIT_FOR_RESPONSE && (!data_buffer_full)) begin
             read_data_buffer_req_o.data.data = bus_rsp_i_r.r.data;  //push data to the data buffer
             read_data_buffer_req_o.data.last = bus_rsp_i_r.r.last;  //push data to the data buffer
             read_data_buffer_req_o.push      = rd_rsp_valid;  //push data
@@ -264,7 +264,7 @@ module dma_read_unit_axi
         if (dma_read_unit_state == DMA_READ_UNIT_WAIT_FOR_RESPONSE) begin
             //Handle the case where both read data fifo or write data fifo are full.
             //we need to stall the read unit until fifos are empty
-            if (!data_buffer_full && !write_buffer_full) begin
+            if ((!data_buffer_full) && !write_buffer_full) begin
                 bus_req_o_r.r_ready = 1'b1;  // Ready to accept data
             end else begin
                 bus_req_o_r.r_ready = 1'b0;  // Not ready to accept data

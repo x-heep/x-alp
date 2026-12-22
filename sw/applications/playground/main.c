@@ -11,7 +11,7 @@
 #define DMA_SIZE 0x0000000000010000
 #define DMA_END_ADDRESS (DMA_BASE_ADDRESS + DMA_SIZE)
 #define DMA_REG_ADDR(base, offset) ((volatile uint64_t *)((base) + (offset)))
-#define TRANSFER_LENGHT_BENCHMARK 12
+#define TRANSFER_LENGHT_BENCHMARK 16
 
 // Function to setup the DMA transfer
 void setup_dma_transfer(uint64_t src_addr, uint64_t dst_addr, uint64_t transfer_length, uint64_t axi_burst,
@@ -124,70 +124,79 @@ int main(int argc, char *argv[]) {
   // end_cycles = get_cpu_cycles();
   // printf("CPU single transfer took %lu cycles\n", end_cycles - start_cycles);
 
-  ///-----------SWAPPING ARRAYS WITH CPU AND DMA-------------------
+  ///-----------COPYING ARRAYS WITH CPU AND DMA-------------------
 
-  uint32_t src_array[TRANSFER_LENGHT_BENCHMARK] = {0x11111111, 0x22222222, 0x33333333, 0x44444444,
-                                                   0x55555555, 0x66666666, 0x77777777, 0x88888888,
-                                                   0x99999999, 0xAAAAAAAA, 0xBBBBBBBB, 0xCCCCCCCC};
+  uint32_t src_array[TRANSFER_LENGHT_BENCHMARK] = {
+      0x00000000, 0x11111111, 0x22222222, 0x33333333, 0x44444444, 0x55555555, 0x66666666, 0x77777777,
+      0x88888888, 0x99999999, 0xAAAAAAAA, 0xBBBBBBBB, 0xCCCCCCCC, 0xDDDDDDDD, 0xEEEEEEEE, 0xFFFFFFFF};
   uint32_t dst_array[TRANSFER_LENGHT_BENCHMARK] = {0};
 
-  printf("Starting DMA array swap back:\n");
-  setup_dma_transfer((uint64_t)src_array,                                    // src_addr
-                     (uint64_t)dst_array,                                    // dst_addr
-                     (uint64_t)TRANSFER_LENGHT_BENCHMARK * sizeof(uint32_t), // transfer_length
-                     0b01ULL,                                                // axi_burst (INCR)
-                     0ULL,                                                   // axi_lock
-                     0x3ULL, // axi_cache (matches RTL 4'b0011; use 0 if non-cacheable)
-                     0ULL,   // axi_prot
-                     0ULL,   // axi_qos
-                     0ULL,   // axi_region
-                     1ULL,   // axi_id (matches RTL 4'b0001; use 0 if needed)
-                     0ULL,   // axi_size IS Hardwired in hw.
-                     0ULL,   // axi_domain
-                     0ULL    // axi_user
+  printf("Starting DMA array copy:\n");
+  setup_dma_transfer(
+      (uint64_t)src_array,                                                 // src_addr
+      (uint64_t)dst_array,                                                 // dst_addr
+      (((uint64_t)TRANSFER_LENGHT_BENCHMARK * sizeof(uint32_t)) >> 3) - 1, // transfer_length in 64-bit words
+      // TODO: this needs to be refractored?
+      0b01ULL, // axi_burst (INCR)
+      0ULL,    // axi_lock
+      0x3ULL,  // axi_cache (matches RTL 4'b0011; use 0 if non-cacheable)
+      0ULL,    // axi_prot
+      0ULL,    // axi_qos
+      0ULL,    // axi_region
+      1ULL,    // axi_id (matches RTL 4'b0001; use 0 if needed)
+      0ULL,    // axi_size IS Hardwired in hw.
+      0ULL,    // axi_domain
+      0ULL     // axi_user
   );
+
+  asm volatile("fence rw, rw" ::: "memory");
   start_cycles = get_cpu_cycles();
   *DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_DMA_CHANNEL_CONTROL_REG_OFFSET) = 0x1; // start the DMA transfer
   while (*DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_STATUS_REG_OFFSET) == 0) {
     // DO NOTHING, WAIT FOR DMA TO FINISH
   }
   end_cycles = get_cpu_cycles();
-  printf("DMA array swap took %lu cycles\n", end_cycles - start_cycles);
+
+  asm volatile("fence rw, rw" ::: "memory");
+
+  printf("DMA array copy took %lu cycles\n", end_cycles - start_cycles);
 
   // verify DMA swap
   for (int i = 0; i < TRANSFER_LENGHT_BENCHMARK; i++) {
-    if (dst_array[i] != (0x11111111 + i * 0x11111111)) {
-      printf("DMA swap verification failed at index %d: dst[%d] = 0x%x\n", i, i, dst_array[i]);
+    uint32_t expected = 0x11111111u * (i);
+    if (dst_array[i] != expected) { printf("Verification failed at %u: 0x%x\n", (unsigned)i, (unsigned)dst_array[i]); 
+    return EXIT_FAILURE; 
     }
   }
-  printf("DMA swap verified successfully.\n");
+  printf("DMA copy verified successfully.\n");
 
-  printf("Starting CPU array swap:\n");
+  // Reset array
+
+  for (int i = 0; i < TRANSFER_LENGHT_BENCHMARK; i++) { dst_array[i] = 0; }
+
+  printf("Starting CPU array copy:\n");
 
   // Barrier before CPU operation
   asm volatile("fence rw, rw" ::: "memory");
 
   // CPU swap logic
   start_cycles = get_cpu_cycles();
-  for (int i = 0; i < TRANSFER_LENGHT_BENCHMARK; i++) {
-    uint32_t temp = src_array[i];
-    src_array[i] = dst_array[i];
-    dst_array[i] = temp;
-  }
-  end_cycles = get_cpu_cycles();
+  for (int i = 0; i < TRANSFER_LENGHT_BENCHMARK; i++) { dst_array[i] = src_array[i]; }
 
   // Barrier after CPU operation
   asm volatile("fence rw, rw" ::: "memory");
+  end_cycles = get_cpu_cycles();
 
-  printf("CPU array swap took %lu cycles\n", end_cycles - start_cycles);
+  printf("CPU array copy took %lu cycles\n", end_cycles - start_cycles);
 
   // Verify CPU swap
   for (int i = 0; i < TRANSFER_LENGHT_BENCHMARK; i++) {
-    if (dst_array[i] != (0x11111111 + i * 0x11111111)) {
-      printf("CPU swap verification failed at index %d: dst[%d] = 0x%x\n", i, i, dst_array[i]);
+    if (dst_array[i] != (i * 0x11111111u)) {
+      printf("CPU copy verification failed at index %d: dst[%d] = 0x%x\n", i, i, dst_array[i]);
+      return EXIT_FAILURE;
     }
   }
-  printf("CPU swap verified successfully.\n");
+  printf("CPU copy verified successfully.\n");
 
   return EXIT_SUCCESS;
 }

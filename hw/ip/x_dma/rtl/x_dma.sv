@@ -114,6 +114,14 @@ module x_dma #(
 
             // Assign AXI ID
             read_buffer_req_i.data.opt.axi_id = axi_id;  // AXI transaction ID
+
+            read_buffer_req_i.data.opt.dst.burst = src_burst;  // Burst type (e.g., INCR)
+            read_buffer_req_i.data.opt.dst.lock = src_lock;  // Lock type
+            read_buffer_req_i.data.opt.dst.cache = src_cache;  // Cacheable and buffer
+            read_buffer_req_i.data.opt.dst.prot = src_prot;  // Normal, non-secure, data access
+            read_buffer_req_i.data.opt.dst.qos = src_qos;  // No Qo
+            read_buffer_req_i.data.opt.dst.region = src_region;  // No region
+
             read_buffer_req_i.push = 1'b1;
 
             hw2reg.dma_channel_control.chan_0_cntrl.de = 1'b1;  // Enable write to the channel control signal

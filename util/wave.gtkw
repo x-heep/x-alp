@@ -1,15 +1,15 @@
 [*]
 [*] GTKWave Analyzer v3.3.116 (w)1999-2023 BSI
-[*] Thu Dec 17 17:50:12 2026
+[*] Mon Dec 21 22:31:53 2026
 [*]
 [dumpfile] "/root/tesi/x-alp/build/x-heep_x-alp_x-alp_0.0.1/sim-verilator/waveform.fst"
-[dumpfile_mtime] "Thu Dec 17 17:09:32 2026"
-[dumpfile_size] 20565716
+[dumpfile_mtime] "Mon Dec 21 19:32:21 2026"
+[dumpfile_size] 19433177
 [savefile] "/root/tesi/x-alp/util/wave.gtkw"
-[timestart] 2507496800
+[timestart] 1369131000
 [size] 1920 983
 [pos] 0 48
-*-16.882685 2507685000 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+*-20.589376 1328615000 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
 [markername] AA
 [markername] BB
 [markername] CC
@@ -49,7 +49,17 @@
 [treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_cpu_subsystem.cpu_inst.issue_stage_i.i_issue_read_operands.gen_asic_regfile.i_ariane_regfile.
 [treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.
 [treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.
+[treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_buffer_unit_i.
+[treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_buffer_unit_i.dma_buffer_fifos_i.
+[treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_buffer_unit_i.read_addr_buffer_resp_o.
 [treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_read_unit_axi_i.
+[treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_read_unit_axi_i.read_data_buffer_req_o.
+[treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_read_unit_axi_i.read_data_buffer_resp_i.
+[treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_write_unit_axi_i.
+[treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_write_unit_axi_i.read_data_buffer_resp_i.
+[treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_write_unit_axi_i.write_buffer_req_o.
+[treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_write_unit_axi_i.write_buffer_req_o.data.
+[treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.write_buffer_req_i_data.
 [treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_soc_ctrl.reg_req_i.
 [treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_soc_ctrl.reg_rsp_o.
 [treeopen] TOP.testharness.u_x_alp.u_core_v_mcu.u_soc_ctrl.soc_ctrl_reg_top_i.
@@ -399,7 +409,7 @@ TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.dma_reg_req_i.wstrb[3:0]
 TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_write_unit_axi_i.dma_write_unit_state[1:0]
 TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_read_unit_axi_i.dma_read_unit_state[1:0]
 @28
-+{DATA_BUFFER_USAGE} TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_buffer_unit_i.dma_buffer_fifos_i.dma_read_addr_fifo_i.usage_o[1:0]
+TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_read_unit_axi_i.bus_req_o_r.r_ready
 +{DATA_IDMA_BUFFER_USAGE} TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_buffer_unit_i.dma_buffer_fifos_i.dma_read_fifo_i.usage_o[1:0]
 +{DATA_IDMA_BUFFER_PUSH} TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_read_unit_axi_i.read_data_buffer_req_o.push
 @c00028
@@ -414,5 +424,22 @@ TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_read_unit_axi_i
 TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_read_unit_axi_i.isUnitStall
 @22
 TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_read_unit_axi_i.memory_rdata[63:0]
+TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.write_buffer_req_i_data.data.data[63:0]
+@28
+TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_read_unit_axi_i.read_data_buffer_resp_i.alm_full
+TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_read_unit_axi_i.read_data_buffer_resp_i.full
+TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.write_buffer_req_i_data.data.last
++{DATA_BUFFER_USAGE} TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_buffer_unit_i.dma_buffer_fifos_i.dma_read_addr_fifo_i.usage_o[1:0]
+@22
++{Read_data_In} TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_read_unit_axi_i.read_data_buffer_req_o.data.data[63:0]
+TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_buffer_unit_i.dma_buffer_fifos_i.dma_read_addr_fifo_i.data_i[64:0]
+@28
+TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_write_unit_axi_i.read_data_buffer_req_o.pop
+TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_read_unit_axi_i.read_data_buffer_req_o.push
+@22
+TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_buffer_unit_i.dma_buffer_fifos_i.dma_read_addr_fifo_i.mem_q[0][64:0]
+TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_buffer_unit_i.dma_buffer_fifos_i.dma_read_addr_fifo_i.mem_q[1][64:0]
+TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_buffer_unit_i.dma_buffer_fifos_i.dma_read_addr_fifo_i.mem_q[2][64:0]
+TOP.testharness.u_x_alp.u_core_v_mcu.u_dma_subsystem.u_x_dma.dma_buffer_unit_i.dma_buffer_fifos_i.dma_read_addr_fifo_i.mem_q[3][64:0]
 [pattern_trace] 1
 [pattern_trace] 0
