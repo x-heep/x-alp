@@ -40,6 +40,7 @@ SECTIONS {
   __base_rv_timer          = 0x20050000;
   __base_power_manager     = 0x20060000;
   __base_axi_llc           = 0x20070000;
+  __base_serial_link_reg   = 0x20080000;
   __base_spm               = ORIGIN(spm);
   __base_dram              = ORIGIN(dram);
 }

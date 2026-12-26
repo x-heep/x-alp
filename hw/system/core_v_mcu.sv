@@ -43,6 +43,10 @@ module core_v_mcu (
     output core_v_mcu_pkg::reg_req_t ext_reg_req_o,
     input  core_v_mcu_pkg::reg_rsp_t ext_reg_rsp_i,
 
+    // Serial link configuration registers
+    output core_v_mcu_pkg::reg_req_t serial_link_reg_req_o,
+    input  core_v_mcu_pkg::reg_rsp_t serial_link_reg_rsp_i,
+
     // Exit interface
     output logic        exit_valid_o,
     output logic [31:0] exit_value_o,
@@ -375,6 +379,9 @@ module core_v_mcu (
 
     assign ext_reg_req_o                            = reg_req_sig[EXT_PERIPHERAL_REG_IDX];
     assign reg_rsp_sig[EXT_PERIPHERAL_REG_IDX]      = ext_reg_rsp_i;
+
+    assign serial_link_reg_req_o                    = reg_req_sig[SERIAL_LINK_REG_REG_IDX];
+    assign reg_rsp_sig[SERIAL_LINK_REG_REG_IDX]     = serial_link_reg_rsp_i;
 
     //
     //  ███████████                      ███            █████                                   ████
