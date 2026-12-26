@@ -40,7 +40,7 @@ module x_alp (
 
     // External power domains: power switches, isolation and retention
     output power_manager_pkg::power_manager_out_t [core_v_mcu_pkg::NUM_EXT_PD_RND-1:0] ext_pwr_ctrl_o,
-    input  power_manager_pkg::power_manager_in_t  [core_v_mcu_pkg::NUM_EXT_PD_RND-1:0] ext_pwr_ack_i,
+    input power_manager_pkg::power_manager_in_t [core_v_mcu_pkg::NUM_EXT_PD_RND-1:0] ext_pwr_ack_i,
 
     inout wire clk_i,
     inout wire rst_ni,

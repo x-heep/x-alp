@@ -26,8 +26,7 @@ int main() {
   mmio_region_write32(sl, SERIAL_LINK_CTRL_REG_OFFSET, 1u << SERIAL_LINK_CTRL_CLK_ENA_BIT);
   mmio_region_write32(sl, SERIAL_LINK_CTRL_REG_OFFSET,
                       (1u << SERIAL_LINK_CTRL_CLK_ENA_BIT) | (1u << SERIAL_LINK_CTRL_RESET_N_BIT));
-  while (mmio_region_read32(sl, SERIAL_LINK_ISOLATED_REG_OFFSET) != 0)
-    ;
+  while (mmio_region_read32(sl, SERIAL_LINK_ISOLATED_REG_OFFSET) != 0);
 
   volatile uint32_t *tx = (volatile uint32_t *)(EXT_SLAVES_BASE_ADDRESS + OFF);
   volatile uint32_t *rx = (volatile uint32_t *)(LLC_START_ADDRESS + OFF);
@@ -69,7 +68,6 @@ int main() {
   }
 
   printf("Data sent/received succesfully\n");
-  for (volatile int d = 0; d < LINGER; d++)
-    ;
+  for (volatile int d = 0; d < LINGER; d++);
   return EXIT_SUCCESS;
 }

@@ -30,8 +30,7 @@ int main(void) {
   mmio_region_write32(sl, SERIAL_LINK_CTRL_REG_OFFSET, (1u << SERIAL_LINK_CTRL_CLK_ENA_BIT) | iso);
   mmio_region_write32(sl, SERIAL_LINK_CTRL_REG_OFFSET, run | iso);
   mmio_region_write32(sl, SERIAL_LINK_CTRL_REG_OFFSET, run);
-  while (mmio_region_read32(sl, SERIAL_LINK_ISOLATED_REG_OFFSET) != 0)
-    ;
+  while (mmio_region_read32(sl, SERIAL_LINK_ISOLATED_REG_OFFSET) != 0);
 
   volatile uint32_t *tx = (volatile uint32_t *)(EXT_SLAVES_BASE_ADDRESS + TX_OFF);
   volatile uint32_t *rx = (volatile uint32_t *)(LLC_START_ADDRESS + RX_OFF);
@@ -72,7 +71,6 @@ int main(void) {
   }
 
   printf("x-alp: data exchanged successfully\n");
-  for (volatile int d = 0; d < LINGER; d++)
-    ;
+  for (volatile int d = 0; d < LINGER; d++);
   return EXIT_SUCCESS;
 }

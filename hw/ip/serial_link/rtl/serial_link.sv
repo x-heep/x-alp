@@ -97,26 +97,26 @@ module serial_link
     axis_req_t axis_out_req, axis_in_req;
     axis_rsp_t axis_out_rsp, axis_in_rsp;
 
-    serial_link_reg_pkg::serial_link_reg2hw_t reg2hw;
-    serial_link_reg_pkg::serial_link_hw2reg_t hw2reg;
+    serial_link_reg_pkg::serial_link_reg2hw_t                   reg2hw;
+    serial_link_reg_pkg::serial_link_hw2reg_t                   hw2reg;
 
-    phy_data_t [NumChannels-1:0] data_link2alloc_data_out;
-    logic [NumChannels-1:0] data_link2alloc_data_out_valid;
-    logic alloc2data_link_data_out_ready;
+    phy_data_t                                [NumChannels-1:0] data_link2alloc_data_out;
+    logic                                     [NumChannels-1:0] data_link2alloc_data_out_valid;
+    logic                                                       alloc2data_link_data_out_ready;
 
-    phy_data_t [NumChannels-1:0] alloc2data_link_data_in;
-    logic [NumChannels-1:0] alloc2data_link_data_in_valid;
-    logic [NumChannels-1:0] data_link2alloc_data_in_ready;
+    phy_data_t                                [NumChannels-1:0] alloc2data_link_data_in;
+    logic                                     [NumChannels-1:0] alloc2data_link_data_in_valid;
+    logic                                     [NumChannels-1:0] data_link2alloc_data_in_ready;
 
-    phy_data_t [NumChannels-1:0] alloc2phy_data_out;
-    logic [NumChannels-1:0] alloc2phy_data_out_valid;
-    logic [NumChannels-1:0] phy2alloc_data_out_ready;
+    phy_data_t                                [NumChannels-1:0] alloc2phy_data_out;
+    logic                                     [NumChannels-1:0] alloc2phy_data_out_valid;
+    logic                                     [NumChannels-1:0] phy2alloc_data_out_ready;
 
-    phy_data_t [NumChannels-1:0] phy2alloc_data_in;
-    logic [NumChannels-1:0] phy2alloc_data_in_valid;
-    logic [NumChannels-1:0] alloc2phy_data_in_ready;
+    phy_data_t                                [NumChannels-1:0] phy2alloc_data_in;
+    logic                                     [NumChannels-1:0] phy2alloc_data_in_valid;
+    logic                                     [NumChannels-1:0] alloc2phy_data_in_ready;
 
-    logic network_credit_blocked;
+    logic                                                       network_credit_blocked;
 
     serial_link_network #(
         .axi_req_t (axi_req_t),
