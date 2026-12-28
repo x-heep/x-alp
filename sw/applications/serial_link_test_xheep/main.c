@@ -26,13 +26,13 @@ int main(void) {
   const uint32_t iso = (1u << SERIAL_LINK_CTRL_AXI_IN_ISOLATE_BIT) | (1u << SERIAL_LINK_CTRL_AXI_OUT_ISOLATE_BIT);
   const uint32_t run = (1u << SERIAL_LINK_CTRL_CLK_ENA_BIT) | (1u << SERIAL_LINK_CTRL_RESET_N_BIT);
 
-  mmio_region_t sl = mmio_region_from_addr(SERIAL_LINK_REG_START_ADDRESS);
+  mmio_region_t sl = mmio_region_from_addr(SERIAL_LINK_0_BASE_ADDRESS);
   mmio_region_write32(sl, SERIAL_LINK_CTRL_REG_OFFSET, (1u << SERIAL_LINK_CTRL_CLK_ENA_BIT) | iso);
   mmio_region_write32(sl, SERIAL_LINK_CTRL_REG_OFFSET, run | iso);
   mmio_region_write32(sl, SERIAL_LINK_CTRL_REG_OFFSET, run);
   while (mmio_region_read32(sl, SERIAL_LINK_ISOLATED_REG_OFFSET) != 0);
 
-  volatile uint32_t *tx = (volatile uint32_t *)(EXT_SLAVES_BASE_ADDRESS + TX_OFF);
+  volatile uint32_t *tx = (volatile uint32_t *)(SERIAL_LINK_0_TX_START_ADDRESS + TX_OFF);
   volatile uint32_t *rx = (volatile uint32_t *)(LLC_START_ADDRESS + RX_OFF);
 
   printf("x-alp: configuration complete\n");
