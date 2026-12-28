@@ -32,6 +32,7 @@ SECTIONS {
   __base_debug             = 0x00000000;
   __base_peripheral_domain = 0x20000000;
   __base_ext_slaves        = 0xF0000000;
+  __base_serial_link_0_tx  = 0x100000000;
   __base_soc_ctrl          = 0x20000000;
   __base_bootrom           = 0x20010000;
   __base_ext_peripheral    = 0x20020000;
@@ -40,7 +41,7 @@ SECTIONS {
   __base_rv_timer          = 0x20050000;
   __base_power_manager     = 0x20060000;
   __base_axi_llc           = 0x20070000;
-  __base_serial_link_reg   = 0x20080000;
+  __base_serial_link_0     = 0x20080000;
   __base_spm               = ORIGIN(spm);
   __base_dram              = ORIGIN(dram);
 }
