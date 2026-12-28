@@ -30,9 +30,11 @@ module x_alp (
     output core_v_mcu_pkg::reg_req_t ext_reg_req_o,
     input  core_v_mcu_pkg::reg_rsp_t ext_reg_rsp_i,
 
-    // Serial link configuration registers
-    output core_v_mcu_pkg::reg_req_t serial_link_reg_req_o,
-    input  core_v_mcu_pkg::reg_rsp_t serial_link_reg_rsp_i,
+    // Serial links: DDR pins, one entry per link
+    input  logic [core_v_mcu_pkg::NUM_SL_RND-1:0][core_v_mcu_pkg::SlNumChannels-1:0] sl_ddr_rcv_clk_i,
+    output logic [core_v_mcu_pkg::NUM_SL_RND-1:0][core_v_mcu_pkg::SlNumChannels-1:0] sl_ddr_rcv_clk_o,
+    input  logic [core_v_mcu_pkg::NUM_SL_RND-1:0][core_v_mcu_pkg::SlNumChannels-1:0][core_v_mcu_pkg::SlNumLanes-1:0] sl_ddr_i,
+    output logic [core_v_mcu_pkg::NUM_SL_RND-1:0][core_v_mcu_pkg::SlNumChannels-1:0][core_v_mcu_pkg::SlNumLanes-1:0] sl_ddr_o,
 
     // Test mode
     input logic test_mode_i,
@@ -93,8 +95,10 @@ module x_alp (
         .ext_mst_rsp_o(ext_mst_rsp_o),
         .ext_reg_req_o(ext_reg_req_o),
         .ext_reg_rsp_i(ext_reg_rsp_i),
-        .serial_link_reg_req_o(serial_link_reg_req_o),
-        .serial_link_reg_rsp_i(serial_link_reg_rsp_i),
+        .sl_ddr_rcv_clk_i(sl_ddr_rcv_clk_i),
+        .sl_ddr_rcv_clk_o(sl_ddr_rcv_clk_o),
+        .sl_ddr_i     (sl_ddr_i),
+        .sl_ddr_o     (sl_ddr_o),
         .ext_llc_req_o(ext_llc_req_o),
         .ext_llc_rsp_i(ext_llc_rsp_i),
         .ext_intr_i   (ext_intr_i),
