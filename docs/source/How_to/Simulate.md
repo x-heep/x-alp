@@ -76,12 +76,12 @@ To simulate the UART, X-ALP uses the lowRISC OpenTitan [UART DPI](https://github
 
 ## Simulating the serial link
 
-The testbench always instantiates the [serial link](../Peripherals/index.md#serial-link-serial_link_reg) wrapper. Its DDR pins are connected in one of two ways, chosen at build time with `SL_MODE`:
+The DDR pins of the [serial links](../Peripherals/index.md#serial-link-serial_link_i) are connected in the testbench in one of two ways, chosen at build time with `SL_MODE`:
 
 | `SL_MODE` | Connection |
 |-----------|------------|
-| `loopback` (default) | The outputs are looped back on the inputs: X-ALP talks to itself |
-| `bridge` | The pins are connected to a pipe bridge (`util/serial_link_xheep_bridge`), which links the simulation to another one through two named pipes |
+| `loopback` (default) | The outputs of every link are looped back on its inputs: X-ALP talks to itself |
+| `bridge` | The pins of link 0 are connected to a pipe bridge (`util/serial_link_xheep_bridge`), which links the simulation to another one through two named pipes. The other links stay looped back. The bridge carries one channel of four lanes |
 
 `SL_MODE=bridge` sets the `SL_PIPE_BRIDGE` FuseSoC parameter, which instantiates the bridge instead of the loopback. The two variants share the build folder, so rebuild with `make verilator-build` when you switch.
 
@@ -95,7 +95,16 @@ make app PROJECT=serial_link_test
 make verilator-opt MAX_CYCLES=3000000
 ```
 
-`serial_link_test` writes to the external slaves window and checks that the data comes back into the LLC.
+`serial_link_test` tests the links one at a time. For each one it writes 32-bit and 64-bit words through the TX window into the scratchpad of the other side, checks them there, reads them back through the link, and reads a register of the other side through the link. A link that is not enabled yet answers with an error, so a link wired to the bus ports of another one makes the test fail.
+
+The CI configuration, `configs/ci.py`, is the default one with a second serial link. CI simulates every app with both configurations; to do the same locally:
+
+```bash
+make mcu-gen X_ALP_CFG=configs/ci.py
+make verilator-build
+make app PROJECT=serial_link_test
+make verilator-opt MAX_CYCLES=3000000
+```
 
 ### Two X-ALP instances
 
