@@ -1,5 +1,5 @@
-//This is the backend for a AXI read unit.
-//One channel contains both a READ unit, a WRITE unit, and a processing unit
+//This is the backend for an AXI read unit.
+//One channel contains both a READ unit, a WRITE unit, and a buffer unit
 //the read unit is responsibile for reading data from the axi bus
 //after the configuration signal is provided
 
@@ -16,7 +16,8 @@ module dma_read_unit_axi
     parameter type         axi_req_t    = logic,
     parameter type         axi_rsp_t    = logic,
     parameter type         idma_req_t   = logic,
-    parameter type         idma_rsp_t   = logic
+    parameter type         idma_rsp_t   = logic,
+    parameter int unsigned FIFO_DEPTH   = 16
 ) (
     input logic clk_i,
     input logic rst_ni,
@@ -48,6 +49,18 @@ module dma_read_unit_axi
     output fifo_data_req_t read_data_buffer_req_o,  //puts new data burst to the data fifo
 
     input fifo_data_rsp_t read_data_buffer_resp_i,  //buffer response
+
+    input logic wr_busy_i,  //write unit tending to a request
+
+    input logic wr_busy_burst_i,  //fixme ATTENTION! THIS IS AN IMPORTANT CASE, 
+
+    //deadlock happens here when read unit receives subsequent data that fill
+
+    //Up the read data buffer, but the write unit is still waiting for a response
+
+    //(which it won't get since the read unit is stalled). This is a case where the read unit needs to stall until the write unit is done with its burst, 
+
+    //long burst specifically
 
     output idma_rsp_t              rd_rsp, //to write unit: this is the data read from the memory, to be written to the destination address
     output logic rd_rsp_valid,  //valid signal for write unit
@@ -137,7 +150,7 @@ module dma_read_unit_axi
             end
 
             DMA_READ_UNIT_WAIT_FOR_RESPONSE: begin
-                if (bus_rsp_i_r.r_valid && bus_rsp_i_r.r.last) begin
+                if (bus_rsp_i_r.r_valid && bus_req_o_r.r_ready && bus_rsp_i_r.r.last) begin //TODO claude suggested this change
                     if (!isUnitStall) begin
                         dma_read_unit_n_state = DMA_READ_UNIT_ON_PENDING;  //process next request
                     end else begin
@@ -198,7 +211,7 @@ module dma_read_unit_axi
             read_data_buffer_req_o.data.last = 1'b0;
             read_data_buffer_req_o.push      = 1'b0;
         end
-        if (dma_read_unit_state == DMA_READ_UNIT_WAIT_FOR_RESPONSE && (!data_buffer_full)) begin
+        if (dma_read_unit_state == DMA_READ_UNIT_WAIT_FOR_RESPONSE && (!data_buffer_full)) begin //FIXME add check for isWriteUnit busy: 
             read_data_buffer_req_o.data.data = bus_rsp_i_r.r.data;  //push data to the data buffer
             read_data_buffer_req_o.data.last = bus_rsp_i_r.r.last;  //push data to the data buffer
             read_data_buffer_req_o.push      = rd_rsp_valid;  //push data
@@ -245,26 +258,11 @@ module dma_read_unit_axi
             bus_req_o_r.ar_valid = 1'b1;  // AR channel valid, MASTER-> SLAVE
             bus_req_o_r.r_ready = 1'b1;  // Ready to accept data 
 
-            //TODO this block is problematic. Why? 
-            // Handle AXI read response
-            // if (bus_rsp_i_r.r_valid) begin
-            //     //bus_req_o_r.r_ready = 1'b1;  // Ready to accept data
-
-            //     //rd_rsp_valid = 1'b1;  // Send valid data to the write unit
-            //     //rd_rsp_ready = 1'b1;  // Read unit is ready to accept data
-            //     //memory_rdata = bus_rsp_i_r.r.data;  // Pass the data to the mid-end
-            //     //rd_rsp       = read_buffer_output;  // Forward the request data
-            // end else begin
-            //     //rd_rsp_valid = 1'b0;
-            //     //rd_rsp_ready = 1'b0;
-            //     // memory_rdata = '0;
-            //     // rd_rsp       = '0;
-            // end
         end
         if (dma_read_unit_state == DMA_READ_UNIT_WAIT_FOR_RESPONSE) begin
             //Handle the case where both read data fifo or write data fifo are full.
             //we need to stall the read unit until fifos are empty
-            if ((!data_buffer_full) && !write_buffer_full) begin
+            if ((!data_buffer_full) && !write_buffer_full) begin //should i also check for write unit busy, waiting for a response?
                 bus_req_o_r.r_ready = 1'b1;  // Ready to accept data
             end else begin
                 bus_req_o_r.r_ready = 1'b0;  // Not ready to accept data

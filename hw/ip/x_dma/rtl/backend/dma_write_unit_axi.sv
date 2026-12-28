@@ -26,7 +26,8 @@ module dma_write_unit_axi
     parameter type         axi_req_t    = logic,
     parameter type         axi_rsp_t    = logic,
     parameter type         idma_req_t   = logic,
-    parameter type         idma_rsp_t   = logic
+    parameter type         idma_rsp_t   = logic,
+    parameter int unsigned FIFO_DEPTH   = 16
 ) (
     input logic clk_i,
     input logic rst_ni,
@@ -49,8 +50,10 @@ module dma_write_unit_axi
     output logic                    rd_rsp_ready,     // Write unit accepts the beat (backpressure)
     input  logic [AxiDataWidth-1:0] memory_rdata,     // Data from the read unit
 
+    output logic wr_busy_o,  // high when write unit is STALLED (Either BURST is inflight or not)
+    output logic wr_busy_burst_o,  // high when write unit is STALLED wqiting for a BURST WHICH IS LONGER THAN READ DATA BUFFER DEPTH
     output logic wr_done_o,  // pulse when the last burst of a 1D request got its B response
-    output logic wr_err_o    // valid with wr_done_o: a burst got SLVERR/DECERR
+    output logic wr_err_o  // valid with wr_done_o: a burst got SLVERR/DECERR
 );
 
     // ------------------------------------------------------------------
@@ -96,7 +99,6 @@ module dma_write_unit_axi
 
     assign wr_done_o = (dma_write_unit_state == DMA_WRITE_UNIT_WAIT_FOR_COMPLETION && bus_rsp_i_w.b_valid);
 
-    //fifo: either we have a valid beat, or all 0s: in case of valid beat, check whenever that one is r.last or no
 
     assign write_buffer_empty = write_buffer_resp_i.empty;
     assign write_buffer_full = write_buffer_resp_i.full;
@@ -113,6 +115,15 @@ module dma_write_unit_axi
 
     assign isUnitStall = write_buffer_empty || read_data_buffer_empty;
     //main idea: write unit is stalled if the write buffer is full or if the read data buffer is empty (no data to write)
+
+    assign wr_busy_o = inflight;
+
+    assign wr_busy_burst_o = inflight && write_buffer_output.opt.dst.burst == 2'b01 && write_buffer_output.length >= {32'b0,FIFO_DEPTH};
+    //this is a burst, potentially 
+    //longer than the read data buffer, so we need to stall until the B response is received
+
+    //fifo: either we have a valid beat, or all 0s: in case of valid beat, check whenever that one is r.last or no
+
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (!rst_ni) begin
@@ -195,19 +206,6 @@ module dma_write_unit_axi
     always_comb begin
         bus_req_o_w = '0;
         if (dma_write_unit_state == DMA_WRITE_UNIT_ON_ACCEPTED) begin
-            // bus_req_o_r.ar.id = read_buffer_output.opt.axi_id;  // AXI ID from idma_req_t
-            // bus_req_o_r.ar.addr = read_buffer_output.src_addr;  // Source address from idma_req_t
-
-            // bus_req_o_r.ar.len = read_buffer_output.length[7:0];  // Burst length from idma_req_t. How many beats to TRANSFER?
-            // bus_req_o_r.ar.size = 3'b011;  // HOW MANY BYTES PER BURST? //TODO Not hard-wire this
-
-            // bus_req_o_r.ar.burst = read_buffer_output.opt.src.burst;  // Burst type from idma_req_t
-            // bus_req_o_r.ar.lock = read_buffer_output.opt.src.lock;  // Lock type from idma_req_t
-            // bus_req_o_r.ar.cache = read_buffer_output.opt.src.cache;  // Cacheable and bufferable
-            // bus_req_o_r.ar.prot = read_buffer_output.opt.src.prot; // Normal, non-secure, data access
-            // bus_req_o_r.ar.qos = read_buffer_output.opt.src.qos;  // No QoS
-            // bus_req_o_r.ar.region = read_buffer_output.opt.src.region;  // No region
-            // bus_req_o_r.ar.user = read_buffer_output.user;  // No user-defined signal
             bus_req_o_w.aw.id = write_buffer_output.opt.axi_id;  // AXI ID from idma_req_t
             bus_req_o_w.aw.addr = write_buffer_output.dst_addr;  // Destination address from idma_req_t
             bus_req_o_w.aw.len = write_buffer_output.length[7:0];  // Burst length from idma_req_t. How many beats to TRANSFER?
@@ -246,212 +244,5 @@ module dma_write_unit_axi
 
     end
     ;
-
-
-    // // NOTE: isUnitStall removed. A full write FIFO is a reason to POP, not to stall:
-    // // stalling here would block the pop and the read unit (which stops on a full FIFO)
-    // // would never be released.
-
-    // // ------------------------------------------------------------------
-    // // Burst splitter: one 1D request -> legal INCR bursts (4KB, max beats)
-    // // ------------------------------------------------------------------
-    // function automatic len_t min3(input len_t a, input len_t b, input len_t c);
-    //     min3 = a;
-    //     if (b < min3) min3 = b;
-    //     if (c < min3) min3 = c;
-    // endfunction
-
-    // logic                    busy_q;  // request partly sent: use saved address/remainder
-    // logic [AxiAddrWidth-1:0] cur_addr_q;
-    // len_t                    rem_q;
-
-    // logic [AxiAddrWidth-1:0] burst_addr;
-    // len_t rem, burst_bytes, to_4k, to_max;
-    // logic [8:0] burst_beats;  // 1..256
-    // logic last_burst, zero_len;
-
-    // assign burst_addr  = busy_q ? cur_addr_q : write_buffer_output.dst_addr;
-    // assign rem         = busy_q ? rem_q : len_t'(write_buffer_output.length);
-    // assign to_4k       = len_t'(4096) - len_t'(burst_addr[11:0]);
-    // assign to_max      = len_t'(MaxAXIBURST * BusBytes);
-    // assign burst_bytes = min3(rem, to_4k, to_max);
-    // assign burst_beats = 9'(burst_bytes >> SizeW);
-    // assign last_burst  = (burst_bytes == rem);
-    // assign zero_len    = (rem == '0);
-
-
-    // // Per-burst bookkeeping
-    // logic [8:0] beats_left_q;
-    // logic       w_done_q;  // all W beats of the burst sent, waiting for B
-    // logic       last_burst_q;  // current burst is the last of its request
-    // logic       req_err_q;  // an earlier burst of this request got an error
-
-    // logic aw_hs, w_hs, b_hs, b_err;
-
-    // assign aw_hs = (dma_write_unit_state == DMA_WRITE_UNIT_ON_ACCEPTED)
-    //                && bus_req_o_w.aw_valid && bus_rsp_i_w.aw_ready;
-    // assign w_hs = bus_req_o_w.w_valid && bus_rsp_i_w.w_ready;
-    // assign b_hs  = (dma_write_unit_state == DMA_WRITE_UNIT_WAIT_FOR_COMPLETION)
-    //                && w_done_q && bus_rsp_i_w.b_valid && bus_req_o_w.b_ready;
-    // assign b_err = bus_rsp_i_w.b.resp[1];  // SLVERR (2) or DECERR (3)
-
-    // // FSM state update
-    // always_ff @(posedge clk_i or negedge rst_ni) begin
-    //     if (!rst_ni) begin
-    //         dma_write_unit_state <= DMA_WRITE_UNIT_IDLE;
-    //     end else begin
-    //         dma_write_unit_state <= dma_write_unit_n_state;
-    //     end
-    // end
-
-    // // Burst bookkeeping update
-    // always_ff @(posedge clk_i or negedge rst_ni) begin
-    //     if (!rst_ni) begin
-    //         busy_q       <= 1'b0;
-    //         cur_addr_q   <= '0;
-    //         rem_q        <= '0;
-    //         beats_left_q <= '0;
-    //         w_done_q     <= 1'b0;
-    //         last_burst_q <= 1'b0;
-    //         req_err_q    <= 1'b0;
-    //     end else begin
-    //         if (aw_hs) begin  // burst address accepted: save the rest
-    //             busy_q       <= ~last_burst;
-    //             cur_addr_q   <= burst_addr + AxiAddrWidth'(burst_bytes);
-    //             rem_q        <= rem - burst_bytes;
-    //             beats_left_q <= burst_beats;
-    //             w_done_q     <= 1'b0;
-    //             last_burst_q <= last_burst;
-    //         end
-    //         if (w_hs) begin  // one beat transferred
-    //             beats_left_q <= beats_left_q - 9'd1;
-    //             if (bus_req_o_w.w.last) w_done_q <= 1'b1;
-    //         end
-    //         if (b_hs) begin  // burst response
-    //             req_err_q <= last_burst_q ? 1'b0 : (req_err_q | b_err);
-    //         end
-    //     end
-    // end
-
-    // // FSM next state and output logic
-    // always_comb begin
-    //     dma_write_unit_n_state = dma_write_unit_state;
-
-    //     // Default AXI write request signals
-    //     bus_req_o_w = '0;  // clears every field not listed below
-    //     bus_req_o_w.aw_valid = 1'b0;
-    //     bus_req_o_w.aw.id = '0;
-    //     bus_req_o_w.aw.addr = '0;
-    //     bus_req_o_w.aw.len = '0;
-    //     bus_req_o_w.aw.size = 3'(SizeW);  // bytes per beat (3'b011 for a 64-bit bus)
-    //     bus_req_o_w.aw.burst = 2'b01;  // INCR burst (splitter assumes INCR)
-    //     bus_req_o_w.aw.lock = 1'b0;
-    //     bus_req_o_w.aw.cache = 4'b0011;
-    //     bus_req_o_w.aw.prot = 3'b000;
-    //     bus_req_o_w.aw.qos = 4'b0000;
-    //     bus_req_o_w.aw.region = 4'b0000;
-    //     bus_req_o_w.aw.user = '0;
-
-    //     bus_req_o_w.w_valid = 1'b0;
-    //     bus_req_o_w.w.data = '0;
-    //     bus_req_o_w.w.strb = {AxiDataWidth / 8{1'b1}};  // All bytes valid
-    //     bus_req_o_w.w.last = 1'b0;
-
-    //     bus_req_o_w.b_ready = 1'b1;  // Always ready to accept write responses
-
-    //     // Default write buffer and read-stream signals
-    //     write_buffer_req_o = '0;  // pop/push/flush all 0 (push/data are driven by the read unit)
-    //     rd_rsp_ready = 1'b0;
-    //     wr_done_o = 1'b0;
-    //     wr_err_o = 1'b0;
-
-    //     case (dma_write_unit_state)
-    //         // Idle state: wait for a descriptor AND the first beat of data
-    //         DMA_WRITE_UNIT_IDLE: begin
-    //             if (!write_buffer_empty) begin
-    //                 if (zero_len) begin
-    //                     write_buffer_req_o.pop = 1'b1;  // empty descriptor: drop it
-    //                     wr_done_o              = 1'b1;
-    //                 end else if (read_unit_valid) begin
-    //                     dma_write_unit_n_state = DMA_WRITE_UNIT_ON_ACCEPTED;
-    //                 end
-    //             end
-    //         end
-
-    //         // Write address phase: Issue the AXI write address of the current burst
-    //         DMA_WRITE_UNIT_ON_ACCEPTED: begin
-    //             if (!write_buffer_empty) begin
-    //                 bus_req_o_w.aw_valid = 1'b1;
-    //                 bus_req_o_w.aw.addr  = burst_addr;  // Destination address (burst)
-    //                 bus_req_o_w.aw.len   = 8'(burst_beats - 9'd1);  // beats - 1
-
-    //                 if (bus_rsp_i_w.aw_ready) begin
-    //                     if (last_burst) begin
-    //                         write_buffer_req_o.pop = 1'b1;  // whole request addressed: release descriptor
-    //                     end
-    //                     dma_write_unit_n_state = DMA_WRITE_UNIT_WAIT_FOR_COMPLETION;
-    //                 end
-    //             end
-    //         end
-
-    //         // Write data phase + response: stream the beats, then wait for B
-    //         DMA_WRITE_UNIT_WAIT_FOR_COMPLETION: begin
-    //             if (!w_done_q) begin
-    //                 bus_req_o_w.w_valid = read_unit_valid;  // valid follows the read stream only
-    //                 bus_req_o_w.w.data = memory_rdata;  // Data from the read unit
-    //                 bus_req_o_w.w.last = (beats_left_q == 9'd1);  // last beat of this burst
-    //                 rd_rsp_ready = bus_rsp_i_w.w_ready;  // the beat moves only if W accepts it
-    //             end else if (bus_rsp_i_w.b_valid) begin
-    //                 wr_done_o              = last_burst_q;
-    //                 wr_err_o               = last_burst_q & (req_err_q | b_err);
-    //                 dma_write_unit_n_state = DMA_WRITE_UNIT_IDLE;  // next burst or next request
-    //             end
-    //         end
-
-    //         default: begin
-    //             dma_write_unit_n_state = DMA_WRITE_UNIT_IDLE;
-    //         end
-    //     endcase
-    // end
-
-    // //     // ------------------------------------------------------------------
-    // //     // Simulation-only checks (excluded from synthesis)
-    // //     // ------------------------------------------------------------------
-    // // `ifndef SYNTHESIS
-    // //     // Width checks: the bus struct and the descriptor must match the 64-bit parameters
-    // //     initial begin
-    // //         if ($bits(bus_req_o_w.aw.addr) != AxiAddrWidth)
-    // //             $error(
-    // //                 "AxiAddrWidth (%0d) != AXI aw.addr width (%0d)",
-    // //                 AxiAddrWidth,
-    // //                 $bits(
-    // //                     bus_req_o_w.aw.addr
-    // //                 )
-    // //             );
-    // //         if ($bits(write_buffer_output.length) > AxiAddrWidth)
-    // //             $error("descriptor length is wider than AxiAddrWidth");
-    // //     end
-
-    // //     // AW and W payload stable until accepted
-    // //     assert property (@(posedge clk_i) disable iff (!rst_ni)
-    // //         bus_req_o_w.aw_valid && !bus_rsp_i_w.aw_ready |=>
-    // //         bus_req_o_w.aw_valid && $stable(
-    // //         bus_req_o_w.aw
-    // //     ));
-    // //     assert property (@(posedge clk_i) disable iff (!rst_ni)
-    // //         bus_req_o_w.w_valid && !bus_rsp_i_w.w_ready |=>
-    // //         bus_req_o_w.w_valid && $stable(
-    // //         bus_req_o_w.w
-    // //     ));
-    // //     // no burst crosses a 4KB boundary
-    // //     assert property (@(posedge clk_i) disable iff (!rst_ni)
-    // //         bus_req_o_w.aw_valid |-> (len_t'(burst_addr[11:0]) + burst_bytes) <= len_t'(4096));
-    // //     // alignment assumption: dst aligned and length multiple of the bus width
-    // //     assert property (@(posedge clk_i) disable iff (!rst_ni)
-    // //         bus_req_o_w.aw_valid |-> (burst_addr[SizeW-1:0] == '0) && (rem[SizeW-1:0] == '0));
-    // //     // the slave must not answer before the last W beat
-    // //     assert property (@(posedge clk_i) disable iff (!rst_ni)
-    // //         bus_rsp_i_w.b_valid |-> (dma_write_unit_state == DMA_WRITE_UNIT_WAIT_FOR_COMPLETION) && w_done_q);
-    // // `endif
 
 endmodule

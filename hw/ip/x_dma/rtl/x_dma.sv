@@ -45,6 +45,9 @@ module x_dma #(
     logic rd_rsp_ready;  // write unit -> read unit
     logic [63:0] memory_rdata_o;
 
+    logic wr_busy_o;  // high when write unit is STALLED (Either BURST is inflight or not)
+    logic wr_busy_burst_o;  // high when write unit is STALLED and the burst is inflight (write unit is waiting for B response)
+
     logic wr_done_o;
     logic channel_0_start;
 
@@ -166,9 +169,9 @@ module x_dma #(
 
 
     dma_buffer_unit #(
-        .FIFO_DEPTH     (4),
-        .fifo_req_t     (xalp_fifo_pkg::fifo_req_t),
-        .fifo_rsp_t     (xalp_fifo_pkg::fifo_rsp_t),
+        .FIFO_DEPTH     (16), //FIXME: check whenever 4 -> 16 fifo depth increase can optimize burst handling
+        .fifo_req_t(xalp_fifo_pkg::fifo_req_t),
+        .fifo_rsp_t(xalp_fifo_pkg::fifo_rsp_t),
         .fifo_data_req_t(xalp_fifo_pkg::fifo_data_req_t),
         .fifo_data_rsp_t(xalp_fifo_pkg::fifo_data_rsp_t)
     ) dma_buffer_unit_i (
@@ -217,6 +220,10 @@ module x_dma #(
         .rd_rsp_valid(rd_rsp_valid),  //valid signal for write unit
         .rd_rsp_ready(rd_rsp_ready),
 
+        .wr_busy_i(wr_busy_o),  //write unit tending to a request
+        .wr_busy_burst_i(wr_busy_burst_o),  //FIXME ATTENTION! THIS IS AN IMPORTANT CASE, deadlock happens here when read unit receives subsequent data that fills up
+        //the read data fifo. No solution has been implemented so far        
+
         .memory_rdata(memory_rdata_o)
     );
 
@@ -246,6 +253,9 @@ module x_dma #(
 
         .bus_req_o_w(midend_bus_req_o_w),  // AXI write request
         .bus_rsp_i_w(midend_bus_rsp_i_w),  // AXI write response
+
+        .wr_busy_o(wr_busy_o),  // high when write unit is STALLED (Either BURST is inflight or not)
+        .wr_busy_burst_o(wr_busy_burst_o),  // high when write
 
         .read_unit_valid(rd_rsp_valid),  // Valid beat from the read unit
         .rd_rsp_ready(rd_rsp_ready),  // Write unit accepts the beat (backpressure

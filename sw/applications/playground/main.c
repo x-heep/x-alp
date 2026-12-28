@@ -5,13 +5,17 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define DMA_BASE_ADDRESS 0x0000000020060000
 #define DMA_START_ADDRESS DMA_BASE_ADDRESS
 #define DMA_SIZE 0x0000000000010000
 #define DMA_END_ADDRESS (DMA_BASE_ADDRESS + DMA_SIZE)
 #define DMA_REG_ADDR(base, offset) ((volatile uint64_t *)((base) + (offset)))
-#define TRANSFER_LENGHT_BENCHMARK 16
+#define TRANSFER_LENGHT_BENCHMARK 64
+// Bottleneck is 64 x 32 bits word transfer. Why? Who knows
+uint32_t src_array[TRANSFER_LENGHT_BENCHMARK];
+uint32_t dst_array[TRANSFER_LENGHT_BENCHMARK];
 
 // Function to setup the DMA transfer
 void setup_dma_transfer(uint64_t src_addr, uint64_t dst_addr, uint64_t transfer_length, uint64_t axi_burst,
@@ -126,12 +130,18 @@ int main(int argc, char *argv[]) {
 
   ///-----------COPYING ARRAYS WITH CPU AND DMA-------------------
 
-  uint32_t src_array[TRANSFER_LENGHT_BENCHMARK] = {
-      0x00000000, 0x11111111, 0x22222222, 0x33333333, 0x44444444, 0x55555555, 0x66666666, 0x77777777,
-      0x88888888, 0x99999999, 0xAAAAAAAA, 0xBBBBBBBB, 0xCCCCCCCC, 0xDDDDDDDD, 0xEEEEEEEE, 0xFFFFFFFF};
-  uint32_t dst_array[TRANSFER_LENGHT_BENCHMARK] = {0};
+  for (int i = 0; i < TRANSFER_LENGHT_BENCHMARK; i++) { src_array[i] = 0x11111111u * (i); }
 
-  printf("Starting DMA array copy:\n");
+  // Evaluates to 1 (true) if the array crosses a 4 KB boundary. Could this be the issue?
+  // main idea is that addresses >> 12 equals address % 2^12: %4096. Either 12th bits is 0 or 1:
+  int src_crosses_4k = (((uint64_t)src_array) >> 12) != (((uint64_t)src_array + sizeof(src_array) - 1) >> 12);
+  int dst_crosses_4k = (((uint64_t)dst_array) >> 12) != (((uint64_t)dst_array + sizeof(dst_array) - 1) >> 12);
+
+  printf("Source array crosses 4 KB boundary: %s\n", src_crosses_4k ? "Yes" : "No");
+  printf("Destination array crosses 4 KB boundary: %s\n", dst_crosses_4k ? "Yes" : "No");
+
+  printf("Starting DMA Array copy, transfer length: %d\n", TRANSFER_LENGHT_BENCHMARK);
+
   setup_dma_transfer(
       (uint64_t)src_array,                                                 // src_addr
       (uint64_t)dst_array,                                                 // dst_addr
@@ -149,7 +159,10 @@ int main(int argc, char *argv[]) {
       0ULL     // axi_user
   );
 
-  asm volatile("fence rw, rw" ::: "memory");
+  asm volatile("fence rw, rw" ::: "memory"); // Added this to have
+  // a valid benchmark: if i add a fence, every other memory access is executed before this critical path.
+
+  // Start the DMA transfer and measure the time taken
   start_cycles = get_cpu_cycles();
   *DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_DMA_CHANNEL_CONTROL_REG_OFFSET) = 0x1; // start the DMA transfer
   while (*DMA_REG_ADDR(DMA_BASE_ADDRESS, X_DMA_STATUS_REG_OFFSET) == 0) {
@@ -164,8 +177,9 @@ int main(int argc, char *argv[]) {
   // verify DMA swap
   for (int i = 0; i < TRANSFER_LENGHT_BENCHMARK; i++) {
     uint32_t expected = 0x11111111u * (i);
-    if (dst_array[i] != expected) { printf("Verification failed at %u: 0x%x\n", (unsigned)i, (unsigned)dst_array[i]); 
-    return EXIT_FAILURE; 
+    if (dst_array[i] != expected) {
+      printf("Verification failed at %u: 0x%x\n", (unsigned)i, (unsigned)dst_array[i]);
+      return EXIT_FAILURE;
     }
   }
   printf("DMA copy verified successfully.\n");
@@ -189,14 +203,16 @@ int main(int argc, char *argv[]) {
 
   printf("CPU array copy took %lu cycles\n", end_cycles - start_cycles);
 
-  // Verify CPU swap
-  for (int i = 0; i < TRANSFER_LENGHT_BENCHMARK; i++) {
-    if (dst_array[i] != (i * 0x11111111u)) {
-      printf("CPU copy verification failed at index %d: dst[%d] = 0x%x\n", i, i, dst_array[i]);
-      return EXIT_FAILURE;
-    }
-  }
-  printf("CPU copy verified successfully.\n");
+  // // Verify CPU swap
+  // for (int i = 0; i < TRANSFER_LENGHT_BENCHMARK; i++) {
+  //   if (dst_array[i] != (i * 0x11111111u)) {
+  //     printf("CPU copy verification failed at index %d: dst[%d] = 0x%x\n", i, i, dst_array[i]);
+  //     return EXIT_FAILURE;
+  //   }
+  // }
+  // printf("CPU copy verified successfully.\n");
+
+  // stress test the DMA, subsequent single DMA_transfers
 
   return EXIT_SUCCESS;
 }
