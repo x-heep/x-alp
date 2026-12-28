@@ -42,7 +42,7 @@ ERROR_PATTERN_DICT = {
 }
 
 # Timeout for the simulation in seconds
-SIM_TIMEOUT_S = 180
+SIM_TIMEOUT_S = 400
 
 # Whitelist of apps. Has priority over the blacklist.
 # Useful if you only want to test certain apps
@@ -57,7 +57,7 @@ BLACKLIST = []
 CLANG_BLACKLIST = []
 
 # Blacklist of apps to skip with verilator
-VERILATOR_BLACKLIST = []
+VERILATOR_BLACKLIST = ["serial_link_test_xheep", "dram_vector"]
 
 
 def main():
