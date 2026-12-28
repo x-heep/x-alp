@@ -21,6 +21,9 @@ module serial_link
     parameter int NumChannels = serial_link_pkg::NumChannels,
     parameter int NumLanes = serial_link_pkg::NumLanes,
     parameter int MaxClkDiv = serial_link_pkg::MaxClkDiv,
+    parameter int NumCredits = serial_link_pkg::NumCredits,
+    parameter int RawModeFifoDepth = serial_link_pkg::RawModeFifoDepth,
+    parameter int unsigned FlushCounterWidth = 8,
     parameter bit NoRegCdc = 1'b0,
     localparam int Log2NumChannels = (NumChannels > 1) ? $clog2(NumChannels) : 1
 ) (
@@ -212,8 +215,9 @@ module serial_link
       & reg2hw.channel_alloc_tx_ctrl.flush.qe;
 
         serial_link_channel_allocator #(
-            .phy_data_t (phy_data_t),
-            .NumChannels(NumChannels)
+            .phy_data_t       (phy_data_t),
+            .NumChannels      (NumChannels),
+            .FlushCounterWidth(FlushCounterWidth)
         ) i_channel_allocator (
             .clk_i                    (clk_sl_i),
             .rst_ni                   (rst_sl_ni),
