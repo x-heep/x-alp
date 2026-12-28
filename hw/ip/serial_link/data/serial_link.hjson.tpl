@@ -1,8 +1,14 @@
 <%
-    num_channels = 1
-    num_lanes = 4
-    log2_num_channels = max(1, (num_channels - 1).bit_length())
-    num_bits = 2 * num_lanes
+    # Every serial link shares the link parameters (XAlp.validate checks it),
+    # so the first one describes the register file of all of them.
+    links = xalp.get_serial_links()
+    sl = links[0] if links else None
+    num_channels = sl.get_num_channels() if sl else 1
+    log2_num_channels = sl.get_log2_num_channels() if sl else 1
+    num_bits = sl.get_num_bits() if sl else 8
+    log2_max_clk_div = sl.get_log2_max_clk_div() if sl else 10
+    flush_counter_width = sl.get_flush_counter_width() if sl else 8
+    log2_raw_mode_fifo_depth = sl.get_log2_raw_mode_fifo_depth() if sl else 3
     multi = num_channels > 1
 %>\
 {
@@ -35,21 +41,21 @@
     { name: "Log2MaxClkDiv",
       desc: "Number of bits for clock divider counter",
       type: "int",
-      default: "10",
+      default: "${log2_max_clk_div}",
       local: "true"
     },
 % if multi:
     { name: "FlushCounterWidth",
       desc: "The number of bits used for the auto-flush counters in the channel allocator"
       type: "int",
-      default: "8",
+      default: "${flush_counter_width}",
       local: "true"
     },
 % endif
     { name: "Log2RawModeTXFifoDepth",
       desc: "The depth of the TX FIFO for raw mode operation."
       type: "int",
-      default: "3",
+      default: "${log2_raw_mode_fifo_depth}",
       local: "true"
     }
   ],
