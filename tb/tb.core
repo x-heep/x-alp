@@ -9,10 +9,6 @@ filesets:
     - src/verilator/tb_util.svh: {is_include_file: true, include_path: src/verilator} 
     file_type: systemVerilogSource
 
-  serial_link:
-    depend:
-    - x-alp:ip:serial_link_xalp_wrapper
-
   sl_pipe_bridge:
     files:
     - ../util/serial_link_xheep_bridge/sl_pipe_bridge.sv: {file_type: systemVerilogSource}
@@ -57,7 +53,6 @@ targets:
   default:
     filesets:
     - testbench
-    - serial_link
     - tool_verilator ? (sl_pipe_bridge)
     - tool_verilator ? (verilator_tb_waivers)
     - tool_verilator ? (verilator_tb)

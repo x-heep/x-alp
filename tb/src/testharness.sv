@@ -71,12 +71,18 @@ module testharness #(
     core_v_mcu_pkg::axi_slv_req_t ext_slv_req;
     core_v_mcu_pkg::axi_slv_rsp_t ext_slv_rsp;
 
-    core_v_mcu_pkg::axi_mst_req_t ext_mst_req;
-    core_v_mcu_pkg::axi_mst_rsp_t ext_mst_rsp;
+    // Memory interface
+    localparam int AddrWidth = $clog2(256) + 3;  // 11-bit byte address for 2KB (256 words × 8B)
+    logic                 tb_mem_req;
+    logic [AddrWidth-1:0] tb_mem_addr;
+    logic [         63:0] tb_mem_wdata;
+    logic                 tb_mem_we;
+    logic [         63:0] tb_mem_rdata;
 
-    // Serial link configuration registers
-    core_v_mcu_pkg::reg_req_t     sl_reg_req;
-    core_v_mcu_pkg::reg_rsp_t     sl_reg_rsp;
+    // Serial link pins, one entry per link
+    logic [core_v_mcu_pkg::NUM_SL_RND-1:0][core_v_mcu_pkg::SlNumChannels-1:0] sl_clk_in, sl_clk_out;
+    logic [core_v_mcu_pkg::NUM_SL_RND-1:0][core_v_mcu_pkg::SlNumChannels-1:0][core_v_mcu_pkg::SlNumLanes-1:0]
+        sl_data_in, sl_data_out;
 
     // DRAM behind the LLC master port. Sized to hold a test binary, not the
     // whole architectural DRAM window: only the low DramAddrWidth address bits
@@ -114,32 +120,34 @@ module testharness #(
     // DUT
     //----
     x_alp u_x_alp (
-        .clk_i                (clk),
-        .rst_ni               (rst_n),
-        .uart_tx_o            (uart_tx),
-        .uart_rx_i            (uart_rx),
-        .exit_valid_o         (exit_valid_o),
-        .exit_value_o         (exit_value_o),
-        .jtag_tck_i           (jtag_tck),
-        .jtag_tms_i           (jtag_tms),
-        .jtag_trst_ni         (jtag_trst_n),
-        .jtag_tdi_i           (jtag_tdi),
-        .jtag_tdo_o           (jtag_tdo),
-        .jtag_tdo_oe_o        (),
-        .ext_slv_req_o        (ext_slv_req),
-        .ext_slv_rsp_i        (ext_slv_rsp),
-        .ext_mst_req_i        (ext_mst_req),
-        .ext_mst_rsp_o        (ext_mst_rsp),
-        .ext_reg_req_o        (),
-        .ext_reg_rsp_i        ('0),
-        .serial_link_reg_req_o(sl_reg_req),
-        .serial_link_reg_rsp_i(sl_reg_rsp),
-        .test_mode_i          (1'b0),
-        .ext_llc_req_o        (ext_llc_req),
-        .ext_llc_rsp_i        (ext_llc_rsp),
-        .ext_intr_i           ('0),
-        .ext_pwr_ctrl_o       (pwr_ctrl),
-        .ext_pwr_ack_i        (pwr_ack)
+        .clk_i           (clk),
+        .rst_ni          (rst_n),
+        .uart_tx_o       (uart_tx),
+        .uart_rx_i       (uart_rx),
+        .exit_valid_o    (exit_valid_o),
+        .exit_value_o    (exit_value_o),
+        .jtag_tck_i      (jtag_tck),
+        .jtag_tms_i      (jtag_tms),
+        .jtag_trst_ni    (jtag_trst_n),
+        .jtag_tdi_i      (jtag_tdi),
+        .jtag_tdo_o      (jtag_tdo),
+        .jtag_tdo_oe_o   (),
+        .ext_slv_req_o   (ext_slv_req),
+        .ext_slv_rsp_i   (ext_slv_rsp),
+        .ext_mst_req_i   ('0),
+        .ext_mst_rsp_o   (),
+        .ext_reg_req_o   (),
+        .ext_reg_rsp_i   ('0),
+        .sl_ddr_rcv_clk_i(sl_clk_in),
+        .sl_ddr_rcv_clk_o(sl_clk_out),
+        .sl_ddr_i        (sl_data_in),
+        .sl_ddr_o        (sl_data_out),
+        .test_mode_i     (1'b0),
+        .ext_llc_req_o   (ext_llc_req),
+        .ext_llc_rsp_i   (ext_llc_rsp),
+        .ext_intr_i      ('0),
+        .ext_pwr_ctrl_o  (pwr_ctrl),
+        .ext_pwr_ack_i   (pwr_ack)
     );
 
     // ----
@@ -200,51 +208,92 @@ module testharness #(
 
     // --------
 
+    axi_to_mem #(
+        .axi_req_t   (core_v_mcu_pkg::axi_slv_req_t),
+        .axi_resp_t  (core_v_mcu_pkg::axi_slv_rsp_t),
+        .AddrWidth   (AddrWidth),
+        .DataWidth   (64),
+        .NumBanks    (1),
+        .BufDepth    (1),
+        .HideStrb    (0),
+        .OutFifoDepth(1)
+    ) u_tb_axi_to_mem (
+        .clk_i       (clk_i),
+        .rst_ni      (rst_ni),
+        .busy_o      (),
+        .axi_req_i   (ext_slv_req),
+        .axi_resp_o  (ext_slv_rsp),
+        .mem_req_o   (tb_mem_req),
+        .mem_gnt_i   (tb_mem_req),
+        .mem_addr_o  (tb_mem_addr),
+        .mem_wdata_o (tb_mem_wdata),
+        .mem_strb_o  (),
+        .mem_atop_o  (),
+        .mem_we_o    (tb_mem_we),
+        .mem_rvalid_i(tb_mem_valid),
+        .mem_rdata_i (tb_mem_rdata)
+    );
+
+    logic tb_mem_valid_q;
+    logic tb_mem_valid;
+
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            tb_mem_valid_q <= '0;
+        end else begin
+            tb_mem_valid_q <= tb_mem_req;
+        end
+    end
+
+    assign tb_mem_valid = tb_mem_valid_q;
+
+    sram_wrapper #(
+        .NumWords (256),
+        .DataWidth(64)
+    ) u_tb_ram0 (
+        .clk_i           (clk_i),
+        .rst_ni          (rst_ni),
+        .req_i           (tb_mem_req),
+        .we_i            (tb_mem_we),
+        .addr_i          (tb_mem_addr[AddrWidth-1:3]),
+        .wdata_i         (tb_mem_wdata),
+        .be_i            ('1),
+        .pwrgate_ni      ('1),
+        .pwrgate_ack_no  (),
+        .set_retentive_ni('1),
+        .rdata_o         (tb_mem_rdata)
+    );
+
     // -----------
     // Serial link
     // -----------
+    // Every link is looped back on itself. With SL_PIPE_BRIDGE, link 0 goes to
+    // another simulation through named pipes instead (see
+    // docs/source/How_to/Simulate.md); the bridge carries one channel of four lanes.
 
-    logic [serial_link_minimum_axi_pkg::NumChannels-1:0] sl_clk_in, sl_clk_out;
-    logic [serial_link_minimum_axi_pkg::NumChannels-1:0][serial_link_minimum_axi_pkg::NumLanes-1:0]
-        sl_data_in, sl_data_out;
-
-    serial_link_xalp_wrapper u_serial_link (
-        .clk_i        (clk),
-        .rst_ni       (rst_n),
-        .testmode_i   (1'b0),
-        .ext_slv_req_i(ext_slv_req),
-        .ext_slv_rsp_o(ext_slv_rsp),
-        .ext_mst_req_o(ext_mst_req),
-        .ext_mst_rsp_i(ext_mst_rsp),
-        .ext_reg_req_i(sl_reg_req),
-        .ext_reg_rsp_o(sl_reg_rsp),
-        .ddr_rcv_clk_i(sl_clk_in),
-        .ddr_rcv_clk_o(sl_clk_out),
-        .ddr_i        (sl_data_in),
-        .ddr_o        (sl_data_out)
-    );
-
+    for (genvar i = 0; i < core_v_mcu_pkg::NUM_SL_RND; i++) begin : gen_sl_pins
 `ifdef SL_PIPE_BRIDGE
-    // Link to another simulation (e.g. X-HEEP) through named pipes,
-    // see docs/source/How_to/Simulate.md
-    sl_pipe_bridge #(
-        .TX_PIPE("/tmp/sl_alp2heep"),
-        .RX_PIPE("/tmp/sl_heep2alp"),
-        .FIRST  (1)
-    ) u_sl_pipe_bridge (
-        .clk_i      (clk),
-        .ddr_clk_o_i(sl_clk_out),
-        .ddr_o_i    (sl_data_out),
-        .ddr_clk_i_o(sl_clk_in),
-        .ddr_i_o    (sl_data_in)
-    );
+        if (i == 0) begin : gen_bridge
+            sl_pipe_bridge #(
+                .TX_PIPE("/tmp/sl_alp2heep"),
+                .RX_PIPE("/tmp/sl_heep2alp"),
+                .FIRST  (1)
+            ) u_sl_pipe_bridge (
+                .clk_i      (clk),
+                .ddr_clk_o_i(sl_clk_out[0][0]),
+                .ddr_o_i    (sl_data_out[0][0]),
+                .ddr_clk_i_o(sl_clk_in[0][0]),
+                .ddr_i_o    (sl_data_in[0][0])
+            );
+        end else begin : gen_loopback
+            assign sl_clk_in[i]  = sl_clk_out[i];
+            assign sl_data_in[i] = sl_data_out[i];
+        end
 `else
-    // Loopback
-    assign sl_clk_in  = sl_clk_out;
-    assign sl_data_in = sl_data_out;
+        assign sl_clk_in[i]  = sl_clk_out[i];
+        assign sl_data_in[i] = sl_data_out[i];
 `endif
-
-
+    end
 
     // --------
     // UART DPI
