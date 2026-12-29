@@ -14,6 +14,7 @@ filesets:
       - subsystems/rv_plic_subsystem.sv
       - subsystems/rv_timer_subsystem.sv
       - subsystems/debug_subsystem.sv
+      - subsystems/serial_link_subsystem.sv
 
   files_rtl:
     file_type: systemVerilogSource
@@ -42,6 +43,7 @@ filesets:
       - x-alp:ip:power_manager
       - x-heep:ip:pad_ring
       - x-heep:ip:pad_control
+      - x-alp:ip:serial_link
 
   simulation_rtl:
     depend:

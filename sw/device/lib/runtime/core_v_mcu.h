@@ -38,6 +38,11 @@ extern "C" {
 #define EXT_SLAVES_SIZE 0x0000000001000000
 #define EXT_SLAVES_END_ADDRESS (EXT_SLAVES_START_ADDRESS + EXT_SLAVES_SIZE)
 
+#define SERIAL_LINK_0_TX_START_ADDRESS 0x0000000100000000
+#define SERIAL_LINK_0_TX_BASE_ADDRESS SERIAL_LINK_0_TX_START_ADDRESS
+#define SERIAL_LINK_0_TX_SIZE 0x0000000100000000
+#define SERIAL_LINK_0_TX_END_ADDRESS (SERIAL_LINK_0_TX_START_ADDRESS + SERIAL_LINK_0_TX_SIZE)
+
 // Register-interface slaves. Primary macro is <NAME>_BASE_ADDRESS;
 // <NAME>_START_ADDRESS is provided as an alias so firmware can use either name.
 #define SOC_CTRL_BASE_ADDRESS 0x0000000020000000
@@ -80,12 +85,18 @@ extern "C" {
 #define AXI_LLC_SIZE 0x0000000000010000
 #define AXI_LLC_END_ADDRESS (AXI_LLC_BASE_ADDRESS + AXI_LLC_SIZE)
 
+#define SERIAL_LINK_0_BASE_ADDRESS 0x0000000020080000
+#define SERIAL_LINK_0_START_ADDRESS SERIAL_LINK_0_BASE_ADDRESS
+#define SERIAL_LINK_0_SIZE 0x0000000000000040
+#define SERIAL_LINK_0_END_ADDRESS (SERIAL_LINK_0_BASE_ADDRESS + SERIAL_LINK_0_SIZE)
+
 // Linker-defined base address symbols (from common.ldh). The *address* of each
 // symbol is the corresponding base address; use as &__base_<name>.
 #ifndef __ASSEMBLER__
 extern char __base_debug;
 extern char __base_peripheral_domain;
 extern char __base_ext_slaves;
+extern char __base_serial_link_0_tx;
 extern char __base_soc_ctrl;
 extern char __base_bootrom;
 extern char __base_ext_peripheral;
@@ -94,6 +105,7 @@ extern char __base_rv_plic;
 extern char __base_rv_timer;
 extern char __base_power_manager;
 extern char __base_axi_llc;
+extern char __base_serial_link_0;
 extern char __base_spm;
 extern char __base_dram;
 #endif // __ASSEMBLER__

@@ -116,6 +116,43 @@ package core_v_mcu_pkg;
     localparam int unsigned LLC_NUM_LINES = ${llc.get_num_lines()};
     localparam int unsigned LLC_NUM_BLOCKS = ${llc.get_num_blocks()};
 
+    // Serial links. They share the link parameters, so the RTL generates them
+    // in a loop; the index arrays give the bus ports of link i.
+<%
+    sls = xalp.get_serial_links()
+%>\
+    localparam int unsigned NumSerialLinks = ${len(sls)};
+    localparam int unsigned NUM_SL_RND = NumSerialLinks == 0 ? 1 : NumSerialLinks;
+    localparam int unsigned SlNumChannels = ${sls[0].get_num_channels() if sls else 1};
+    localparam int unsigned SlNumLanes = ${sls[0].get_num_lanes() if sls else 1};
+    localparam int unsigned SlMaxClkDiv = ${sls[0].get_max_clk_div() if sls else 1024};
+    localparam int unsigned SlRawModeFifoDepth = ${sls[0].get_raw_mode_fifo_depth() if sls else 8};
+    localparam int unsigned SlNumCredits = ${sls[0].get_num_credits() if sls else 8};
+    localparam int unsigned SlFlushCounterWidth = ${sls[0].get_flush_counter_width() if sls else 8};
+<%
+    def sl_list(fmt):
+        # One entry per link; a single unused one when there are none (NUM_SL_RND).
+        return ", ".join(fmt(sl) for sl in sls) if sls else "'0"
+%>\
+    localparam int unsigned SL_TX_S_BUS_IDX[NUM_SL_RND] = '{${sl_list(lambda sl: f"{sl.get_slave_name().upper()}_S_BUS_IDX")}};
+    localparam int unsigned SL_M_BUS_IDX[NUM_SL_RND] = '{${sl_list(lambda sl: f"{sl.get_name().upper()}_0_M_BUS_IDX")}};
+    localparam int unsigned SL_REG_IDX[NUM_SL_RND] = '{${sl_list(lambda sl: f"{sl.get_name().upper()}_REG_IDX")}};
+    localparam addr_t SL_TX_BASE[NUM_SL_RND] = '{${sl_list(lambda sl: f"{sl.get_slave_name().upper()}_BUS_BASE_ADDR")}};
+    localparam addr_t SL_RX_BASE[NUM_SL_RND] = '{${sl_list(lambda sl: f"64'h{sl.get_rx_base():016X}")}};
+
+    // AXI of the link itself: 32-bit, one ID bit
+    localparam int unsigned SlAxiAddrWidth = 32;
+    localparam int unsigned SlAxiDataWidth = 32;
+    localparam int unsigned SlAxiIdWidth = 1;
+    localparam int unsigned SlAxiUserWidth = 1;
+    localparam type sl_axi_addr_t = logic [SlAxiAddrWidth-1:0];
+    localparam type sl_axi_data_t = logic [SlAxiDataWidth-1:0];
+    localparam type sl_axi_strb_t = logic [SlAxiDataWidth/8-1:0];
+    localparam type sl_axi_id_t = logic [SlAxiIdWidth-1:0];
+    localparam type sl_axi_user_t = logic [SlAxiUserWidth-1:0];
+    `AXI_TYPEDEF_ALL_CT(sl_axi, sl_axi_req_t, sl_axi_rsp_t, sl_axi_addr_t, sl_axi_id_t, sl_axi_data_t,
+                        sl_axi_strb_t, sl_axi_user_t)
+
     // Address mapping rules
     localparam int unsigned NumAddrRules = ${len(xalp.bus().get_axi_addr_rules())};
 
