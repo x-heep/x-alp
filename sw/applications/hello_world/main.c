@@ -17,11 +17,23 @@
  */
 
 #include "printf.h"
+#include "x-alp.h"
 #include <stdio.h>
 #include <stdlib.h>
 
+#define PRINTF_IN_FPGA 1
+#define PRINTF_IN_SIM 1
+
+#if TARGET_SIM && PRINTF_IN_SIM
+#define PRINTF(fmt, ...) printf(fmt, ##__VA_ARGS__)
+#elif PRINTF_IN_FPGA && !TARGET_SIM
+#define PRINTF(fmt, ...) printf(fmt, ##__VA_ARGS__)
+#else
+#define PRINTF(...)
+#endif
+
 int main(int argc, char *argv[]) {
   /* write something to stdout */
-  printf("hello world!\n");
+  PRINTF("hello world!\n");
   return EXIT_SUCCESS;
 }

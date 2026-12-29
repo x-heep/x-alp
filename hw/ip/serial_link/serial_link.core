@@ -1,0 +1,29 @@
+CAPI=2:
+name: "x-alp:ip:serial_link"
+
+# The serial link IP with its registers. It is instantiated by
+# hw/subsystems/serial_link_subsystem.sv, which takes its parameters and AXI
+# types from core_v_mcu_pkg.
+filesets:
+    rtl:
+        depend:
+        - pulp-platform.org::axi
+        - pulp-platform.org::common_cells
+        - pulp-platform.org::register_interface
+        - pulp-platform.org::axi_slice
+        - pulp-platform.org:serial_link:common
+        files:
+        - rtl/serial_link_reg_pkg.sv
+        - rtl/serial_link_reg_top.sv
+        - rtl/serial_link.sv
+        file_type: systemVerilogSource
+    verilator_waiver:
+        files:
+        - serial_link.vlt
+        file_type: vlt
+
+targets:
+  default:
+    filesets : 
+    - rtl
+    - tool_verilator ? (verilator_waiver)

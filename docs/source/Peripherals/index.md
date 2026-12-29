@@ -88,6 +88,33 @@ To switch ways between cache and scratchpad, write the new mask to `CFG_SPM`, wr
 
 A slot of the peripheral domain forwarded to the `ext_reg_req_o`/`ext_reg_rsp_i` port of the `x_alp` top level, to connect the registers of a peripheral outside X-ALP. See [eXtending hardware](../Extending/eXtendingHW.md).
 
+## Serial link (`serial_link_<i>`)
+
+The [PULP serial link](https://github.com/pulp-platform/serial_link), a source-synchronous DDR link that carries AXI transactions between two chips (32-bit AXI on the link). A system has one or more links, each a {py:class}`~xheep_gen.peripherals.user_peripherals.serial_link.SerialLink` numbered from 0 by `index`. All links of a system share the link parameters (channels, lanes, clock division, raw-mode FIFO depth, credits): `hw/subsystems/serial_link_subsystem.sv` generates them in a loop, with the parameters and AXI types of `core_v_mcu_pkg`. Link `i` takes three places in the system:
+
+| Place | Name | Use |
+|-------|------|-----|
+| Registers, in the peripheral domain | `serial_link_<i>` | The configuration registers, at `SERIAL_LINK_<i>_BASE_ADDRESS`. Their region is as long as the register file (64 bytes with one channel) |
+| AXI slave of the bus | `serial_link_<i>_tx` | TX window: a transaction to `SERIAL_LINK_<i>_TX_START_ADDRESS + x` leaves on the link with address `x` |
+| AXI master of the bus | `serial_link_<i>_0` | RX: a transaction received with address `x` is issued at `rx_base + x` |
+
+By default the TX window of link `i` is the 4 GB at `(i + 1) * 4 GB` and `rx_base` is 0. Each side therefore sees the whole 32-bit address map of the other one: a write to `SERIAL_LINK_<i>_TX_START_ADDRESS + addr` lands at `addr` on the other side, whether `addr` is memory or a peripheral. To receive data in memory, software keeps an LLC way as scratchpad (see the LLC above) and the other side writes there. The DDR pins of the links are the `sl_ddr_*` ports of the `x_alp` top level, one entry per link.
+
+```{warning}
+The receive side of a link is a single in-order stream shared by requests and responses. If the other side accesses the LLC while this side has a miss whose refill is waiting behind that access, the two wait on each other. For now this is avoided in software: the other side accesses the LLC only when this side has no misses in flight.
+```
+
+The main registers are:
+
+| Register | Description |
+|----------|-------------|
+| `CTRL` | `CLK_ENA` enables the link clock, `RESET_N` releases its reset, `AXI_IN_ISOLATE`/`AXI_OUT_ISOLATE` isolate its AXI ports |
+| `ISOLATED` | Set while the AXI ports are isolated |
+
+To bring up the link, enable the clock with the ports isolated, release the reset, then clear the isolation and wait until `ISOLATED` reads `0`:
+
+The register header and documentation are `sw/device/lib/drivers/serial_link/serial_link_regs.h` and `serial_link_regs.md`. AXI writes with different IDs can be reordered across the link, so a program that signals the end of a transfer with a flag must issue a `fence` between the data and the flag. `sw/applications/serial_link_test` tests every link in turn, with itself (loopback) or with another X-ALP, `sw/applications/serial_link_test_xheep` with X-HEEP. To simulate them, see [Simulating the serial link](../How_to/Simulate.md#simulating-the-serial-link).
+
 ## Pad control (`pad_control`)
 
 The pad control registers, generated from the [pad configuration](../Configuration/PadConfiguration.md). It is available in {py:attr}`~xheep_gen.xalp.XAlp.AVAILABLE_PERIPHERALS` but not instantiated in the default configuration.

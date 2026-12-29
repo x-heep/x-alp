@@ -164,14 +164,16 @@ package cva6_config_pkg;
         PMPNapotEn: bit'(1),
         NOCType: config_pkg::NOC_TYPE_AXI4_ATOP,
 <%
-    non_idempotent = [r["macro"] for r in xalp.bus().get_reg_slaves() if r["name"] != "bootrom"]
+    # Registers, plus the serial link TX windows
+    non_idempotent = [f'{r["macro"]}_REG' for r in xalp.bus().get_reg_slaves() if r["name"] != "bootrom"]
+    non_idempotent += [f"{sl.get_slave_name().upper()}_BUS" for sl in xalp.get_serial_links()]
 %>\
         NrNonIdempotentRules: unsigned'(${len(non_idempotent)}),
         NonIdempotentAddrBase:
         1024'(
         {
 % for m in non_idempotent:
-            core_v_mcu_pkg::${m}_REG_BASE_ADDR${"" if loop.last else ","}
+            core_v_mcu_pkg::${m}_BASE_ADDR${"" if loop.last else ","}
 % endfor
         }
         ),
@@ -179,7 +181,7 @@ package cva6_config_pkg;
         1024'(
         {
 % for m in non_idempotent:
-            core_v_mcu_pkg::${m}_REG_SIZE${"" if loop.last else ","}
+            core_v_mcu_pkg::${m}_SIZE${"" if loop.last else ","}
 % endfor
         }
         ),

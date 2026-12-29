@@ -11,6 +11,11 @@ filesets:
     depend:
     - x-heep:x-alp:core-v-mcu:0.0.1
 
+  sl_pipe_bridge:
+    files:
+    - ../util/serial_link_xheep_bridge/sl_pipe_bridge.sv: {file_type: systemVerilogSource}
+    - ../util/serial_link_xheep_bridge/sl_pipe_bridge.cc: {file_type: cppSource}
+
   verilator_tb_waivers:
     file_type: vlt
     files:
@@ -57,6 +62,7 @@ targets:
     - testbench
     - "!target_format ? (uartdpi)"
     - "!target_format ? (simjtag_dpi)"
+    - tool_verilator ? (sl_pipe_bridge)
     - tool_verilator ? (verilator_tb_waivers)
     - tool_verilator ? (verilator_tb)
     - tool_modelsim ? (questasim_tb)
