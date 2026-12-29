@@ -61,8 +61,7 @@ static void reserve_spm_way(void) {
   mmio_region_write32(llc, AXI_LLC_CFG_SPM_LOW_REG_OFFSET, ways);
   mmio_region_write32(llc, AXI_LLC_COMMIT_CFG_REG_OFFSET, 1u << AXI_LLC_COMMIT_CFG_COMMIT_BIT);
   // The way is usable once the LLC has flushed it
-  while (mmio_region_read32(llc, AXI_LLC_FLUSHED_LOW_REG_OFFSET) != ways)
-    ;
+  while (mmio_region_read32(llc, AXI_LLC_FLUSHED_LOW_REG_OFFSET) != ways);
 }
 #endif
 
@@ -71,8 +70,7 @@ static int test_link(unsigned l) {
   mmio_region_t sl = mmio_region_from_addr(sl_regs[l]);
   mmio_region_write32(sl, SERIAL_LINK_CTRL_REG_OFFSET, 1u << SERIAL_LINK_CTRL_CLK_ENA_BIT);
   mmio_region_write32(sl, SERIAL_LINK_CTRL_REG_OFFSET, run);
-  while (mmio_region_read32(sl, SERIAL_LINK_ISOLATED_REG_OFFSET) != 0)
-    ;
+  while (mmio_region_read32(sl, SERIAL_LINK_ISOLATED_REG_OFFSET) != 0);
   PRINTF("link %u: configured\n", l);
 
   const uintptr_t buf = LLC_START_ADDRESS + OFF + l * LINK_OFF;
@@ -157,7 +155,6 @@ int main() {
     if (test_link(l) != EXIT_SUCCESS) return EXIT_FAILURE;
   }
 
-  for (volatile int d = 0; d < LINGER; d++)
-    ;
+  for (volatile int d = 0; d < LINGER; d++);
   return EXIT_SUCCESS;
 }
