@@ -1,5 +1,5 @@
 // DRAM round trip through the LLC. Needs LINKER=dram (with spm every LLC way is scratchpad and DRAM
-// accesses stall), so the app test suite skips it in Verilator. Run it by hand:
+// accesses stall), so the app test suite only simulates the dram build. To run it by hand:
 //   make app PROJECT=dram_vector LINKER=dram
 //   make verilator-opt BINARY=$(pwd)/sw/build/main.dram.elf
 

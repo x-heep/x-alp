@@ -58,7 +58,7 @@ module core_v_mcu (
 
     // External power domains: power switches, isolation and retention
     output power_manager_pkg::power_manager_out_t [core_v_mcu_pkg::NUM_EXT_PD_RND-1:0] ext_pwr_ctrl_o,
-    input power_manager_pkg::power_manager_in_t [core_v_mcu_pkg::NUM_EXT_PD_RND-1:0] ext_pwr_ack_i
+    input  power_manager_pkg::power_manager_in_t  [core_v_mcu_pkg::NUM_EXT_PD_RND-1:0] ext_pwr_ack_i
 
 );
 
@@ -77,15 +77,15 @@ module core_v_mcu (
     reg_rsp_t     [ totalRegSlaves-1:0] reg_rsp_sig;
 
     // Interrupts
-    logic         [      PLIC_NINT-1:0] intr_vector;
+    logic         [     PLIC_NINT-1:0] intr_vector;
     logic                               plic_irq;
     logic                               plic_msip;
-    logic         [                1:0] timer_irq;
+    logic         [               1:0] timer_irq;
 
     // Power manager
-    logic         [      NUM_CORES-1:0] core_sleep;
+    logic         [     NUM_CORES-1:0] core_sleep;
     logic                               pm_wakeup_timer_irq;
-    logic         [     NUM_CG_RND-1:0] cg_en;
+    logic         [    NUM_CG_RND-1:0] cg_en;
 
     logic                               debug_req;
     logic                               debug_req_sync;
@@ -147,7 +147,7 @@ module core_v_mcu (
     );
     axi_mst_req_t cva6_0_axi0_req;
     axi_mst_rsp_t cva6_0_axi0_rsp;
-    logic         isolated_cva6_0_0;
+    logic isolated_cva6_0_0;
     axi_isolate #(
         .NumPending          (16),
         .TerminateTransaction(1'b0),
@@ -187,7 +187,7 @@ module core_v_mcu (
     );
     axi_slv_req_t axi_llc_axi0_req;
     axi_slv_rsp_t axi_llc_axi0_rsp;
-    logic         isolated_axi_llc_0;
+    logic isolated_axi_llc_0;
     axi_isolate #(
         .NumPending          (16),
         .TerminateTransaction(1'b0),
@@ -210,7 +210,7 @@ module core_v_mcu (
     );
     axi_llc_req_t axi_llc_axi1_req;
     axi_llc_rsp_t axi_llc_axi1_rsp;
-    logic         isolated_axi_llc_1;
+    logic isolated_axi_llc_1;
     axi_isolate #(
         .NumPending          (16),
         .TerminateTransaction(1'b0),
@@ -243,10 +243,10 @@ module core_v_mcu (
 
     // Power domain ack (all its switches closed) and bus isolation
     assign pd_pwr_ack[0].pwrgate_ack_n = pwr_ack_cva6_0;
-    assign pd_isolated[0]              = isolated_cva6_0_0;
+    assign pd_isolated[0] = isolated_cva6_0_0;
     assign pd_pwr_ack[1].pwrgate_ack_n = pwr_ack_axi_llc;
-    assign pd_isolated[1]              = isolated_axi_llc_0 & isolated_axi_llc_1;
-    assign ext_pwr_ctrl_o              = '{default: power_manager_pkg::PD_ON};
+    assign pd_isolated[1] = isolated_axi_llc_0 & isolated_axi_llc_1;
+    assign ext_pwr_ctrl_o = '{default: power_manager_pkg::PD_ON};
 
     power_manager #(
         .reg_req_t(reg_req_t),
@@ -278,7 +278,7 @@ module core_v_mcu (
     //      ░░░░░░░░░  ░░░░░          ░░░░░░░░
     //
 
-    assign cpu_rst_n = rst_ni & ~ndmreset_sync & pd_pwr_ctrl[0].rst_n & pwr_ok_cva6_0;
+    assign cpu_rst_n      = rst_ni & ~ndmreset_sync & pd_pwr_ctrl[0].rst_n & pwr_ok_cva6_0;
 
     cpu_subsystem u_cpu_subsystem (
         .clk_i      (clk_cva6_0),
@@ -314,35 +314,35 @@ module core_v_mcu (
 
     axi_llc_reg_wrap #(
         .SetAssociativity(32'd16),
-        .NumLines        (32'd256),
-        .NumBlocks       (32'd8),
-        .AxiIdWidth      (AxiSlvIdWidth),
-        .AxiAddrWidth    (AxiAddrWidth),
-        .AxiDataWidth    (AxiDataWidth),
-        .AxiUserWidth    (AxiUserWidth),
-        .reg_req_t       (reg_req_t),
-        .reg_resp_t      (reg_rsp_t),
-        .slv_req_t       (axi_slv_req_t),
-        .slv_resp_t      (axi_slv_rsp_t),
-        .mst_req_t       (axi_llc_req_t),
-        .mst_resp_t      (axi_llc_rsp_t),
-        .rule_full_t     (rule_t)
+        .NumLines(32'd256),
+        .NumBlocks(32'd8),
+        .AxiIdWidth(AxiSlvIdWidth),
+        .AxiAddrWidth(AxiAddrWidth),
+        .AxiDataWidth(AxiDataWidth),
+        .AxiUserWidth(AxiUserWidth),
+        .reg_req_t(reg_req_t),
+        .reg_resp_t(reg_rsp_t),
+        .slv_req_t(axi_slv_req_t),
+        .slv_resp_t(axi_slv_rsp_t),
+        .mst_req_t(axi_llc_req_t),
+        .mst_resp_t(axi_llc_rsp_t),
+        .rule_full_t(rule_t)
     ) u_axi_llc (
-        .clk_i              (clk_axi_llc),
-        .rst_ni             (rst_ni & pd_pwr_ctrl[1].rst_n & pwr_ok_axi_llc),
-        .test_i             ('0),
-        .slv_req_i          (axi_llc_axi0_req),
-        .slv_resp_o         (axi_llc_axi0_rsp),
-        .mst_req_o          (axi_llc_axi1_req),
-        .mst_resp_i         (axi_llc_axi1_rsp),
-        .conf_req_i         (reg_req_sig[AXI_LLC_REG_IDX]),
-        .conf_resp_o        (reg_rsp_sig[AXI_LLC_REG_IDX]),
+        .clk_i(clk_axi_llc),
+        .rst_ni(rst_ni & pd_pwr_ctrl[1].rst_n & pwr_ok_axi_llc),
+        .test_i('0),
+        .slv_req_i(axi_llc_axi0_req),
+        .slv_resp_o(axi_llc_axi0_rsp),
+        .mst_req_o(axi_llc_axi1_req),
+        .mst_resp_i(axi_llc_axi1_rsp),
+        .conf_req_i(reg_req_sig[AXI_LLC_REG_IDX]),
+        .conf_resp_o(reg_rsp_sig[AXI_LLC_REG_IDX]),
         // The LLC re-decodes what the crossbar already routed to it, so these
         // must be the very same windows the decoder uses for this port.
         .cached_start_addr_i(DRAM_BUS_BASE_ADDR),
-        .cached_end_addr_i  (DRAM_BUS_END_ADDR),
-        .spm_start_addr_i   (LLC_BUS_BASE_ADDR),
-        .axi_llc_events_o   ()
+        .cached_end_addr_i(DRAM_BUS_END_ADDR),
+        .spm_start_addr_i(LLC_BUS_BASE_ADDR),
+        .axi_llc_events_o()
     );
 
     //
@@ -373,14 +373,14 @@ module core_v_mcu (
         .reg_rsp_i(reg_rsp_sig)
     );
 
-    assign ext_slv_req_o                            = axi_slave_req_sig[EXT_SLAVES_S_BUS_IDX];
-    assign axi_slave_rsp_sig[EXT_SLAVES_S_BUS_IDX]  = ext_slv_rsp_i;
+    assign ext_slv_req_o                          = axi_slave_req_sig[EXT_SLAVES_S_BUS_IDX];
+    assign axi_slave_rsp_sig[EXT_SLAVES_S_BUS_IDX] = ext_slv_rsp_i;
 
     assign axi_master_req_sig[EXT_MASTER_M_BUS_IDX] = ext_mst_req_i;
     assign ext_mst_rsp_o                            = axi_master_rsp_sig[EXT_MASTER_M_BUS_IDX];
 
-    assign ext_reg_req_o                            = reg_req_sig[EXT_PERIPHERAL_REG_IDX];
-    assign reg_rsp_sig[EXT_PERIPHERAL_REG_IDX]      = ext_reg_rsp_i;
+    assign ext_reg_req_o                       = reg_req_sig[EXT_PERIPHERAL_REG_IDX];
+    assign reg_rsp_sig[EXT_PERIPHERAL_REG_IDX] = ext_reg_rsp_i;
 
 
     //
@@ -461,21 +461,21 @@ module core_v_mcu (
     end
 
     rv_plic_subsystem u_rv_plic_subsystem (
-        .clk_i     (clk_i),
-        .rst_ni    (rst_ni),
-        .reg_req_i (reg_req_sig[RV_PLIC_REG_IDX]),
-        .reg_rsp_o (reg_rsp_sig[RV_PLIC_REG_IDX]),
-        .intr_src_i(intr_vector),
-        .irq_o     (plic_irq),
-        .msip_o    (plic_msip)
+        .clk_i       (clk_i),
+        .rst_ni      (rst_ni),
+        .reg_req_i   (reg_req_sig[RV_PLIC_REG_IDX]),
+        .reg_rsp_o   (reg_rsp_sig[RV_PLIC_REG_IDX]),
+        .intr_src_i  (intr_vector),
+        .irq_o       (plic_irq),
+        .msip_o      (plic_msip)
     );
 
     rv_timer_subsystem u_rv_timer_subsystem (
-        .clk_i      (clk_i),
-        .rst_ni     (rst_ni),
-        .reg_req_i  (reg_req_sig[RV_TIMER_REG_IDX]),
-        .reg_rsp_o  (reg_rsp_sig[RV_TIMER_REG_IDX]),
-        .timer_irq_o(timer_irq)
+        .clk_i                 (clk_i),
+        .rst_ni                (rst_ni),
+        .reg_req_i             (reg_req_sig[RV_TIMER_REG_IDX]),
+        .reg_rsp_o             (reg_rsp_sig[RV_TIMER_REG_IDX]),
+        .timer_irq_o           (timer_irq)
     );
 
     // Serial links: link i takes the bus ports listed at index i of the
@@ -488,12 +488,12 @@ module core_v_mcu (
     reg_rsp_t     [NumSerialLinks-1:0] sl_reg_rsp;
 
     for (genvar i = 0; i < NumSerialLinks; i++) begin : gen_sl_bus
-        assign sl_axi_slv_req[i]                     = axi_slave_req_sig[SL_TX_S_BUS_IDX[i]];
+        assign sl_axi_slv_req[i]                    = axi_slave_req_sig[SL_TX_S_BUS_IDX[i]];
         assign axi_slave_rsp_sig[SL_TX_S_BUS_IDX[i]] = sl_axi_slv_rsp[i];
         assign axi_master_req_sig[SL_M_BUS_IDX[i]]   = sl_axi_mst_req[i];
-        assign sl_axi_mst_rsp[i]                     = axi_master_rsp_sig[SL_M_BUS_IDX[i]];
-        assign sl_reg_req[i]                         = reg_req_sig[SL_REG_IDX[i]];
-        assign reg_rsp_sig[SL_REG_IDX[i]]            = sl_reg_rsp[i];
+        assign sl_axi_mst_rsp[i]                    = axi_master_rsp_sig[SL_M_BUS_IDX[i]];
+        assign sl_reg_req[i]                        = reg_req_sig[SL_REG_IDX[i]];
+        assign reg_rsp_sig[SL_REG_IDX[i]]           = sl_reg_rsp[i];
     end
 
     serial_link_subsystem u_serial_link_subsystem (

@@ -74,16 +74,13 @@ def filter_results(app_list: list, blacklist: list):
         elif not app.compilation_succeeded():
             compilation_failed_apps.append(app)
         else:
-            # Check if the app failed in any simulator
-            all_sim_passed = True
-            for _, res in app.simulation_results.items():
-                if res == SimResult.FAILED:
-                    simulation_failed_apps.append(app)
-                    all_sim_passed = False
-                elif res == SimResult.TIMED_OUT:
-                    simulation_timed_out_apps.append(app)
-                    all_sim_passed = False
-            if all_sim_passed:
+            # Check if the app failed in any simulator/linker combination
+            results = app.simulation_results.values()
+            if SimResult.FAILED in results:
+                simulation_failed_apps.append(app)
+            if SimResult.TIMED_OUT in results:
+                simulation_timed_out_apps.append(app)
+            if SimResult.FAILED not in results and SimResult.TIMED_OUT not in results:
                 ok_apps.append(app)
 
     return (
@@ -177,7 +174,7 @@ def print_table_header(
     app_blacklist: list,
     columns: list,
     compile_only: bool,
-    simulators: list,
+    sim_columns: list,
 ):
     """
     Print the header of the results table.
@@ -186,7 +183,7 @@ def print_table_header(
     :param list app_blacklist: The list of apps to be skipped.
     :param list columns: The list of (key, label) compilation columns to print.
     :param bool compile_only: If True, only print the compilation results.
-    :param list simulators: The list of simulators to use for testing.
+    :param list sim_columns: The list of (key, label) simulation columns to print.
 
     :return: The maximum width of the application name column and the maximum width of
         the compiler/simulator result columns.
@@ -197,9 +194,9 @@ def print_table_header(
     )
     max_app_name_len = max(max_app_name_len, len("Application"))
 
-    # Calculate max column width for compilation columns
+    # Calculate max column width for the result columns
     max_col_width = 10
-    for _, col_name in columns:
+    for _, col_name in columns + ([] if compile_only else sim_columns):
         max_col_width = max(max_col_width, len(col_name))
 
     # Print header
@@ -207,8 +204,8 @@ def print_table_header(
     for _, col_name in columns:
         header += f" | {col_name:>{max_col_width}}"
     if not compile_only:
-        for simulator in simulators:
-            header += f" | {simulator.name:>{max_col_width}}"
+        for _, col_name in sim_columns:
+            header += f" | {col_name:>{max_col_width}}"
     print(BColors.BOLD + header + BColors.ENDC)
     print(BColors.BOLD + "-" * len(header) + BColors.ENDC)
 
@@ -222,7 +219,7 @@ def print_table_row(
     columns: list,
     dry_run: bool,
     compile_only: bool,
-    simulators: list,
+    sim_columns: list,
 ):
     """
     Print a row of the results table for an application.
@@ -233,7 +230,7 @@ def print_table_row(
     :param list columns: The list of (key, label) compilation columns to print.
     :param bool dry_run: If True, print "DRY RUN" instead of the actual results.
     :param bool compile_only: If True, only print the compilation results.
-    :param list simulators: The list of simulators used for testing.
+    :param list sim_columns: The list of (key, label) simulation columns to print.
     """
     row = f"{an_app.name:<{max_app_name_len}}"
     for key, _ in columns:
@@ -255,20 +252,20 @@ def print_table_row(
         row += f" | {color}{status:>{max_col_width}}{BColors.ENDC}"
 
     if not compile_only:
-        for simulator in simulators:
-            if simulator.name not in an_app.simulation_results:
+        for key, _ in sim_columns:
+            if key not in an_app.simulation_results:
                 status = "SKIPPED"
                 color = BColors.WARNING
-            elif an_app.simulation_results[simulator.name] == SimResult.SKIPPED:
+            elif an_app.simulation_results[key] == SimResult.SKIPPED:
                 status = "SKIPPED"
                 color = BColors.WARNING
             elif dry_run:
                 status = "DRY RUN"
                 color = BColors.OKCYAN
-            elif an_app.simulation_results[simulator.name] == SimResult.PASSED:
+            elif an_app.simulation_results[key] == SimResult.PASSED:
                 status = "OK"
                 color = BColors.OKGREEN
-            elif an_app.simulation_results[simulator.name] == SimResult.TIMED_OUT:
+            elif an_app.simulation_results[key] == SimResult.TIMED_OUT:
                 status = "TIMEOUT"
                 color = BColors.FAIL
             else:

@@ -2,8 +2,10 @@
 # Licensed under the Apache License, Version 2.0, see LICENSE for details.
 # SPDX-License-Identifier: Apache-2.0
 
-import subprocess
+import os
 import re
+import signal
+import subprocess
 
 from bcolors import BColors
 
@@ -24,17 +26,16 @@ class Simulator:
     Represents a simulator.
     """
 
-    def __init__(self, name: str, error_pattern: str):
+    def __init__(self, name: str, success_pattern: str):
         """
         Constructor for Simulator.
 
         :param str name: The name of the simulator.
-        :param str error_pattern: The pattern to look for in the output of the simulator. This
-            pattern should contain a group that captures the return value of the program. For
-            example, "Program Finished with value (\d+)".
+        :param str success_pattern: The pattern that the simulator prints only when the program
+            returns 0. For example, "Exit code: 0".
         """
         self.name = name
-        self.error_pattern = error_pattern
+        self.success_pattern = success_pattern
 
     def build(self, dry_run=False, verbose=True):
         """
@@ -60,7 +61,9 @@ class Simulator:
             )
         except subprocess.CalledProcessError as exc:
             print(BColors.FAIL + f"Error building {self.name} model." + BColors.ENDC)
-            print(str(exc.stderr.decode("utf-8")), flush=True)
+            # The build targets redirect the errors of the tools to stdout
+            print(exc.stdout.decode("utf-8", errors="replace"))
+            print(exc.stderr.decode("utf-8", errors="replace"), flush=True)
             exit(1)
         else:
             print(
@@ -70,22 +73,29 @@ class Simulator:
                 flush=True,
             )
 
-    def run_app(self, an_app, simulation_timeout, dry_run=False, verbose=True):
+    def run_app(
+        self, an_app, linker, simulation_timeout, dry_run=False, verbose=True
+    ):
         """
         Runs an_app with the simulator. Checks if it times out. Outputs if it finishes with errors or
         without.
 
         :param Application an_app: The application to run.
+        :param str linker: The linker (memory layout) the application was compiled with.
         :param int simulation_timeout: The timeout for the simulation in seconds.
         :param bool dry_run: If True, only print the simulation command without executing it.
         :param bool verbose: If True, print detailed messages about the simulation process.
 
         :return: SimResult for the simulation of an_app.
         """
+        # The testbench picks the memory to preload from the name of the ELF
+        binary = os.path.abspath(f"sw/build/main.{linker}.elf")
+        command = ["make", f"{self.name}-run", "VCD_MODE=0", f"BINARY={binary}"]
+
         if verbose:
             print(
                 BColors.OKBLUE
-                + f"Running {an_app.name} with {self.name}..."
+                + f"Running {an_app.name} ({linker}) with {self.name}..."
                 + BColors.ENDC,
                 flush=True,
             )
@@ -93,37 +103,40 @@ class Simulator:
         if dry_run:
             if verbose:
                 print(
-                    BColors.OKCYAN
-                    + f"[DRY RUN] make {self.name}-run VCD_MODE=0"
-                    + BColors.ENDC,
+                    BColors.OKCYAN + f"[DRY RUN] {' '.join(command)}" + BColors.ENDC,
                     flush=True,
                 )
             return SimResult.PASSED
 
+        # Run in a new process group: killing only make would leave the simulator
+        #   running, holding its license and writing in the build folder
+        process = subprocess.Popen(
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
+        )
         try:
-            run_output = subprocess.run(
-                ["make", f"{self.name}-run", "VCD_MODE=0"],
-                capture_output=True,
-                timeout=simulation_timeout,
-                check=False,
-            )
-        except subprocess.TimeoutExpired:
+            stdout, _ = process.communicate(timeout=simulation_timeout)
+        except BaseException as exc:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.communicate()
+            if not isinstance(exc, subprocess.TimeoutExpired):
+                raise
             print(
                 BColors.FAIL
-                + f"Simulation of {an_app.name} with {self.name} timed out."
+                + f"Simulation of {an_app.name} ({linker}) with {self.name} timed out."
                 + BColors.ENDC,
                 flush=True,
             )
             return SimResult.TIMED_OUT
         else:
-            match = re.search(
-                self.error_pattern, str(run_output.stdout.decode("utf-8"))
-            )
-            if match and match.group(1) == "0":
+            output = stdout.decode("utf-8", errors="replace")
+            if re.search(self.success_pattern, output):
                 if verbose:
                     print(
                         BColors.OKGREEN
-                        + f"Ran {an_app.name} with {self.name} successfully."
+                        + f"Ran {an_app.name} ({linker}) with {self.name} successfully."
                         + BColors.ENDC,
                         flush=True,
                     )
@@ -131,10 +144,8 @@ class Simulator:
             else:
                 print(
                     BColors.FAIL
-                    + f"Simulation of {an_app.name} with {self.name} failed."
+                    + f"Simulation of {an_app.name} ({linker}) with {self.name} failed."
                     + BColors.ENDC
                 )
-                print(
-                    BColors.FAIL + str(run_output.stdout.decode("utf-8")) + BColors.ENDC
-                )
+                print(BColors.FAIL + output + BColors.ENDC)
                 return SimResult.FAILED

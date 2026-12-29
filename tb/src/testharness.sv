@@ -93,7 +93,8 @@ module testharness #(
     localparam logic [AddrWidth-1:0] VcdTriggerOffset = 'h7F8;
 
     // Serial link pins, one entry per link
-    logic [core_v_mcu_pkg::NUM_SL_RND-1:0][core_v_mcu_pkg::SlNumChannels-1:0] sl_clk_in, sl_clk_out;
+    logic [core_v_mcu_pkg::NUM_SL_RND-1:0][core_v_mcu_pkg::SlNumChannels-1:0]
+        sl_clk_in, sl_clk_out;
     logic [core_v_mcu_pkg::NUM_SL_RND-1:0][core_v_mcu_pkg::SlNumChannels-1:0][core_v_mcu_pkg::SlNumLanes-1:0]
         sl_data_in, sl_data_out;
 
