@@ -160,7 +160,7 @@ package cva6_config_pkg;
         PMPEntryReadOnly: 64'd0,
         PMPNapotEn: bit'(1),
         NOCType: config_pkg::NOC_TYPE_AXI4_ATOP,
-        NrNonIdempotentRules: unsigned'(7),
+        NrNonIdempotentRules: unsigned'(9),
         NonIdempotentAddrBase:
         1024'(
         {
@@ -170,7 +170,9 @@ package cva6_config_pkg;
             core_v_mcu_pkg::RV_PLIC_REG_BASE_ADDR,
             core_v_mcu_pkg::RV_TIMER_REG_BASE_ADDR,
             core_v_mcu_pkg::POWER_MANAGER_REG_BASE_ADDR,
-            core_v_mcu_pkg::AXI_LLC_REG_BASE_ADDR
+            core_v_mcu_pkg::AXI_LLC_REG_BASE_ADDR,
+            core_v_mcu_pkg::SERIAL_LINK_0_REG_BASE_ADDR,
+            core_v_mcu_pkg::SERIAL_LINK_0_TX_BUS_BASE_ADDR
         }
         ),
         NonIdempotentLength:
@@ -182,7 +184,9 @@ package cva6_config_pkg;
             core_v_mcu_pkg::RV_PLIC_REG_SIZE,
             core_v_mcu_pkg::RV_TIMER_REG_SIZE,
             core_v_mcu_pkg::POWER_MANAGER_REG_SIZE,
-            core_v_mcu_pkg::AXI_LLC_REG_SIZE
+            core_v_mcu_pkg::AXI_LLC_REG_SIZE,
+            core_v_mcu_pkg::SERIAL_LINK_0_REG_SIZE,
+            core_v_mcu_pkg::SERIAL_LINK_0_TX_BUS_SIZE
         }
         ),
         NrExecuteRegionRules: unsigned'(4),

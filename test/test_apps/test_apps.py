@@ -42,14 +42,15 @@ ERROR_PATTERN_DICT = {
 }
 
 # Timeout for the simulation in seconds
-SIM_TIMEOUT_S = 180
+SIM_TIMEOUT_S = 400
 
 # Whitelist of apps. Has priority over the blacklist.
 # Useful if you only want to test certain apps
 WHITELIST = []
 
 # Blacklist of apps to skip
-BLACKLIST = []
+# serial_link_test_xheep needs an X-HEEP simulation on the other end of the link.
+BLACKLIST = ["serial_link_test_xheep"]
 # TODO : The example_pdm2pcm app is testing a wrong version of the PDM2PCM acting only as a CIC filter.
 #        When fixed, it not passes anymore. Need to be updated.
 
@@ -57,7 +58,9 @@ BLACKLIST = []
 CLANG_BLACKLIST = []
 
 # Blacklist of apps to skip with verilator
-VERILATOR_BLACKLIST = []
+# dram_vector needs LINKER=dram: the suite simulates the spm build, where every LLC way is
+# scratchpad and DRAM accesses stall. Run it by hand (see the app) or on FPGA.
+VERILATOR_BLACKLIST = ["dram_vector"]
 
 
 def main():

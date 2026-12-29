@@ -1,0 +1,9 @@
+`verilator_config
+
+lint_off -rule WIDTHTRUNC  -file "*/serial_link_subsystem.sv"
+lint_off -rule WIDTHEXPAND -file "*/serial_link_subsystem.sv"
+lint_off -rule PINCONNECTEMPTY -file "*/serial_link_subsystem.sv"
+lint_off -rule UNSIGNED -file "*/axi_id_serialize.sv" -match "Comparison is constant due to unsigned arithmetic*"
+lint_off -rule DECLFILENAME -file "*/rtl/serial_link_reg_top.sv" -match "*serial_link_reg_top_intf*"
+lint_off -rule UNUSEDPARAM  -file "*/rtl/serial_link_reg_top.sv" -match "*'AW'*"
+lint_off -rule UNUSEDPARAM  -file "*/rtl/serial_link.sv" -match "*'Log2NumChannels'*"

@@ -73,6 +73,12 @@ module core_v_mcu (
     output core_v_mcu_pkg::reg_req_t ext_reg_req_o,
     input  core_v_mcu_pkg::reg_rsp_t ext_reg_rsp_i,
 
+    // Serial links: DDR pins, one entry per link
+    input  logic [core_v_mcu_pkg::NUM_SL_RND-1:0][core_v_mcu_pkg::SlNumChannels-1:0] sl_ddr_rcv_clk_i,
+    output logic [core_v_mcu_pkg::NUM_SL_RND-1:0][core_v_mcu_pkg::SlNumChannels-1:0] sl_ddr_rcv_clk_o,
+    input  logic [core_v_mcu_pkg::NUM_SL_RND-1:0][core_v_mcu_pkg::SlNumChannels-1:0][core_v_mcu_pkg::SlNumLanes-1:0] sl_ddr_i,
+    output logic [core_v_mcu_pkg::NUM_SL_RND-1:0][core_v_mcu_pkg::SlNumChannels-1:0][core_v_mcu_pkg::SlNumLanes-1:0] sl_ddr_o,
+
     // Exit interface
     output logic        exit_valid_o,
     output logic [31:0] exit_value_o,
@@ -387,6 +393,7 @@ module core_v_mcu (
     assign reg_rsp_sig[EXT_PERIPHERAL_REG_IDX] = ext_reg_rsp_i;
 % endif
 
+
     // 
     //  ███████████                      ███            █████                                   ████         
     // ░░███░░░░░███                    ░░░            ░░███                                   ░░███         
@@ -490,6 +497,48 @@ module core_v_mcu (
     );
 % else:
     assign timer_irq = '0;
+% endif
+
+<%
+    sls = xalp.get_serial_links()
+%>\
+% if sls:
+    // Serial links: link i takes the bus ports listed at index i of the
+    // SL_*_IDX arrays of core_v_mcu_pkg
+    axi_slv_req_t [NumSerialLinks-1:0] sl_axi_slv_req;
+    axi_slv_rsp_t [NumSerialLinks-1:0] sl_axi_slv_rsp;
+    axi_mst_req_t [NumSerialLinks-1:0] sl_axi_mst_req;
+    axi_mst_rsp_t [NumSerialLinks-1:0] sl_axi_mst_rsp;
+    reg_req_t     [NumSerialLinks-1:0] sl_reg_req;
+    reg_rsp_t     [NumSerialLinks-1:0] sl_reg_rsp;
+
+    for (genvar i = 0; i < NumSerialLinks; i++) begin : gen_sl_bus
+        assign sl_axi_slv_req[i]                    = axi_slave_req_sig[SL_TX_S_BUS_IDX[i]];
+        assign axi_slave_rsp_sig[SL_TX_S_BUS_IDX[i]] = sl_axi_slv_rsp[i];
+        assign axi_master_req_sig[SL_M_BUS_IDX[i]]   = sl_axi_mst_req[i];
+        assign sl_axi_mst_rsp[i]                    = axi_master_rsp_sig[SL_M_BUS_IDX[i]];
+        assign sl_reg_req[i]                        = reg_req_sig[SL_REG_IDX[i]];
+        assign reg_rsp_sig[SL_REG_IDX[i]]           = sl_reg_rsp[i];
+    end
+
+    serial_link_subsystem u_serial_link_subsystem (
+        .clk_i        ({${", ".join(clk(sl.get_name()) for sl in reversed(sls))}}),
+        .rst_ni       ({${", ".join(f"(rst_ni{pd_rst(sl.get_name())})" for sl in reversed(sls))}}),
+        .testmode_i   (test_mode_i),
+        .axi_slv_req_i(sl_axi_slv_req),
+        .axi_slv_rsp_o(sl_axi_slv_rsp),
+        .axi_mst_req_o(sl_axi_mst_req),
+        .axi_mst_rsp_i(sl_axi_mst_rsp),
+        .reg_req_i    (sl_reg_req),
+        .reg_rsp_o    (sl_reg_rsp),
+        .ddr_rcv_clk_i(sl_ddr_rcv_clk_i),
+        .ddr_rcv_clk_o(sl_ddr_rcv_clk_o),
+        .ddr_i        (sl_ddr_i),
+        .ddr_o        (sl_ddr_o)
+    );
+% else:
+    assign sl_ddr_rcv_clk_o = '0;
+    assign sl_ddr_o         = '0;
 % endif
 
 % if "debug_module" in masters :

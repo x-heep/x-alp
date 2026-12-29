@@ -1,9 +1,21 @@
 #include "core_v_mcu.h"
 #include "printf.h"
+#include "x-alp.h"
 
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+
+#define PRINTF_IN_FPGA 1
+#define PRINTF_IN_SIM 0
+
+#if TARGET_SIM && PRINTF_IN_SIM
+#define PRINTF(fmt, ...) printf(fmt, ##__VA_ARGS__)
+#elif PRINTF_IN_FPGA && !TARGET_SIM
+#define PRINTF(fmt, ...) printf(fmt, ##__VA_ARGS__)
+#else
+#define PRINTF(...)
+#endif
 
 int32_t A[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
 
@@ -29,7 +41,7 @@ int main(int argc, char *argv[]) {
 
   for (int i = 0; i < 16; i++) {
     if (A[i] != B[i]) {
-      printf("[%d] w %d, r %d\n", i, A[i], B[i]);
+      PRINTF("[%d] w %d, r %d\n", i, A[i], B[i]);
       return EXIT_FAILURE;
     }
   }
