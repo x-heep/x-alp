@@ -6,7 +6,7 @@
 This script compiles or runs all the apps in X-HEEP
 
 FUTURE WORK:
-- The apps are only simulated with the first compiler/linker combination.
+- The apps are only simulated with the first compiler.
 """
 
 import argparse
@@ -32,13 +32,14 @@ COMPILER_PREFIXES = ["riscv32-unknown-" for _ in COMPILERS]
 # Default linkers (memory layouts) to compile every app with
 LINKERS = ["spm", "dram"]
 
-# Available simulators
+# Default simulators to run every app with
 SIMULATORS = ["verilator"]
 
-# Pattern to look for when simulating an app to see if the app finished
-# correctly or not
-ERROR_PATTERN_DICT = {
-    "verilator": r"Exit code: (\d+)",
+# Available simulators, with the pattern that each testbench prints only when
+# the app returns 0
+SUCCESS_PATTERN_DICT = {
+    "verilator": r"Exit code: 0\b",
+    "questasim": r"\[TB\].*EXIT SUCCESS",
 }
 
 # Timeout for the simulation in seconds
@@ -51,16 +52,13 @@ WHITELIST = []
 # Blacklist of apps to skip
 # serial_link_test_xheep needs an X-HEEP simulation on the other end of the link.
 BLACKLIST = ["serial_link_test_xheep"]
-# TODO : The example_pdm2pcm app is testing a wrong version of the PDM2PCM acting only as a CIC filter.
-#        When fixed, it not passes anymore. Need to be updated.
 
 # Blacklist of apps to skip with clang
 CLANG_BLACKLIST = []
 
-# Blacklist of apps to skip with verilator
-# dram_vector needs LINKER=dram: the suite simulates the spm build, where every LLC way is
-# scratchpad and DRAM accesses stall. Run it by hand (see the app) or on FPGA.
-VERILATOR_BLACKLIST = ["dram_vector"]
+# Blacklist of apps to skip in simulation with a given linker
+# dram_vector needs LINKER=dram: with spm every LLC way is scratchpad and DRAM accesses stall.
+SIM_LINKER_BLACKLIST = {"spm": ["dram_vector"]}
 
 
 def main():
@@ -94,6 +92,10 @@ def main():
     parser.add_argument(
         "--linkers",
         help="Override default list of linkers (memory layouts) to test.",
+    )
+    parser.add_argument(
+        "--simulators",
+        help=f"Override default list of simulators to test. Available: {', '.join(SUCCESS_PATTERN_DICT)}.",
     )
     parser.add_argument(
         "--compiler-prefixes",
@@ -147,6 +149,11 @@ def main():
     if args.linkers:
         linkers = args.linkers.split(",")
 
+    # Override the default list of simulators if specified
+    simulator_names = SIMULATORS
+    if args.simulators:
+        simulator_names = args.simulators.split(",")
+
     # One compilation column per compiler/linker combination
     columns = [
         (f"{compiler}-{linker}", f"{compiler}({compiler_prefix},{linker})")
@@ -158,16 +165,23 @@ def main():
     app_list = get_apps("sw/applications", WHITELIST, BLACKLIST)
 
     simulators = []
-    for simulator_name in SIMULATORS:
-        error_pattern = ERROR_PATTERN_DICT.get(simulator_name)
-        if error_pattern is None:
+    for simulator_name in simulator_names:
+        success_pattern = SUCCESS_PATTERN_DICT.get(simulator_name)
+        if success_pattern is None:
             print(
                 BColors.FAIL
-                + f"Error: No error pattern defined for simulator {simulator_name}."
+                + f"Error: Unknown simulator {simulator_name}. Available: {', '.join(SUCCESS_PATTERN_DICT)}."
                 + BColors.ENDC
             )
             exit(1)
-        simulators.append(Simulator(simulator_name, error_pattern))
+        simulators.append(Simulator(simulator_name, success_pattern))
+
+    # One simulation column per simulator/linker combination
+    sim_columns = [
+        (f"{simulator.name}-{linker}", f"{simulator.name}({linker})")
+        for simulator in simulators
+        for linker in linkers
+    ]
 
     if not args.compile_only:
         for simulator in simulators:
@@ -179,7 +193,7 @@ def main():
             BLACKLIST,
             columns,
             args.compile_only,
-            simulators,
+            sim_columns,
         )
 
     # Compile every app and run with the simulators
@@ -192,9 +206,8 @@ def main():
                     flush=True,
                 )
         else:
-            # Compile the app with every compiler/linker combination in reverse
-            #   order, so the build left in place (and thus simulated) is the one
-            #   of the first compiler and the first linker
+            # Compile the app with every compiler/linker combination. Each build
+            #   replaces the previous one, so simulate it before the next one
             combinations = [
                 (compiler_path, compiler_prefix, compiler, linker)
                 for compiler_path, compiler_prefix, compiler in zip(
@@ -202,9 +215,7 @@ def main():
                 )
                 for linker in linkers
             ]
-            for compiler_path, compiler_prefix, compiler, linker in reversed(
-                combinations
-            ):
+            for compiler_path, compiler_prefix, compiler, linker in combinations:
                 if in_list(an_app.name, CLANG_BLACKLIST) and compiler == "clang":
                     if not args.table:
                         print(
@@ -215,40 +226,50 @@ def main():
                         )
                     # Mark as skipped
                     an_app.set_compilation_status(f"{compiler}-{linker}", None)
-                else:
-                    compilation_result = an_app.compile(
-                        compiler_path,
-                        compiler_prefix,
-                        compiler,
-                        linker,
-                        None,
-                        args.dry_run,
-                        verbose=not args.table,
-                    )
-                    an_app.set_compilation_status(
-                        f"{compiler}-{linker}", compilation_result
-                    )
+                    continue
 
-            # Run the app with every simulator if the compilation was successful
-            if not args.compile_only and an_app.compilation_succeeded():
+                compilation_result = an_app.compile(
+                    compiler_path,
+                    compiler_prefix,
+                    compiler,
+                    linker,
+                    None,
+                    args.dry_run,
+                    verbose=not args.table,
+                )
+                an_app.set_compilation_status(
+                    f"{compiler}-{linker}", compilation_result
+                )
+
+                # Only simulate the builds of the first compiler
+                if (
+                    args.compile_only
+                    or not compilation_result
+                    or compiler != compilers[0]
+                ):
+                    continue
+
                 for simulator in simulators:
-                    # Only run the app with verilator if it is not in the verilator_blacklist
-                    if simulator.name == "verilator" and in_list(
-                        an_app.name, VERILATOR_BLACKLIST
-                    ):
-                        an_app.add_simulation_result(simulator.name, SimResult.SKIPPED)
+                    if in_list(an_app.name, SIM_LINKER_BLACKLIST.get(linker, [])):
+                        simulation_result = SimResult.SKIPPED
                         if not args.table:
                             print(
                                 BColors.WARNING
-                                + f"Skipping running {an_app.name} with verilator..."
+                                + f"Skipping running {an_app.name} ({linker}) with {simulator.name}..."
                                 + BColors.ENDC,
                                 flush=True,
                             )
                     else:
                         simulation_result = simulator.run_app(
-                            an_app, SIM_TIMEOUT_S, args.dry_run, verbose=not args.table
+                            an_app,
+                            linker,
+                            SIM_TIMEOUT_S,
+                            args.dry_run,
+                            verbose=not args.table,
                         )
-                        an_app.add_simulation_result(simulator.name, simulation_result)
+                    an_app.add_simulation_result(
+                        simulator.name, linker, simulation_result
+                    )
 
             # Print table row if table mode is enabled
             if args.table:
@@ -259,7 +280,7 @@ def main():
                     columns,
                     args.dry_run,
                     args.compile_only,
-                    simulators,
+                    sim_columns,
                 )
 
     # Filter and print the results

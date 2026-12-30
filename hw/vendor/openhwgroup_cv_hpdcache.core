@@ -53,6 +53,8 @@ filesets:
       - openhwgroup/cv_hpdcache/rtl/src/hpdcache_wbuf.sv
       - openhwgroup/cv_hpdcache/rtl/src/hpdcache_flush.sv
     file_type : systemVerilogSource
+    depend:
+      - pulp-platform.org::axi
 
   behavioral_macros:
     files:

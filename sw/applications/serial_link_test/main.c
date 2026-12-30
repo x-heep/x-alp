@@ -4,6 +4,7 @@
 
 // Serial link test, run on every link of the system, one at a time.
 
+#include "axi_llc_regs.h"
 #include "core_v_mcu.h"
 #include "mmio.h"
 #include "printf.h"
@@ -47,6 +48,22 @@ static const uintptr_t sl_windows[] = {
 };
 
 #define NUM_LINKS (sizeof(sl_regs) / sizeof(sl_regs[0]))
+
+#ifndef SPM
+// Only a program linked into the SPM boots with every LLC way as scratchpad. Otherwise they are all
+// cache and accesses to the SPM get an error: reserve the way that holds the receive buffers.
+static void reserve_spm_way(void) {
+  mmio_region_t llc = mmio_region_from_addr(AXI_LLC_BASE_ADDRESS);
+  const uint32_t way_size = LLC_SIZE / mmio_region_read32(llc, AXI_LLC_SET_ASSO_LOW_REG_OFFSET);
+  const uint32_t ways = mmio_region_read32(llc, AXI_LLC_CFG_SPM_LOW_REG_OFFSET) | (1u << (OFF / way_size));
+
+  asm volatile("fence" ::: "memory");
+  mmio_region_write32(llc, AXI_LLC_CFG_SPM_LOW_REG_OFFSET, ways);
+  mmio_region_write32(llc, AXI_LLC_COMMIT_CFG_REG_OFFSET, 1u << AXI_LLC_COMMIT_CFG_COMMIT_BIT);
+  // The way is usable once the LLC has flushed it
+  while (mmio_region_read32(llc, AXI_LLC_FLUSHED_LOW_REG_OFFSET) != ways);
+}
+#endif
 
 static int test_link(unsigned l) {
   const uint32_t run = (1u << SERIAL_LINK_CTRL_CLK_ENA_BIT) | (1u << SERIAL_LINK_CTRL_RESET_N_BIT);
@@ -128,6 +145,10 @@ static int test_link(unsigned l) {
 
 int main() {
   asm volatile("csrwi 0x7C1, 0" ::: "memory");
+
+#ifndef SPM
+  reserve_spm_way();
+#endif
 
   PRINTF("Testing %u serial link(s)\n", (unsigned)NUM_LINKS);
   for (unsigned l = 0; l < NUM_LINKS; l++) {

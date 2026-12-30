@@ -27,8 +27,8 @@ class Application:
         # indicating if the compilation was successful or not.
         self.compilation_success: dict = {}
 
-        # Simulation results for each simulator. Key is the simulator and value is a SimResult
-        # indicating the result of the simulation.
+        # Simulation results. Key is "<simulator>-<linker>" and value is a SimResult indicating the
+        # result of the simulation.
         self.simulation_results: dict = {}
 
     def set_compilation_status(self, compiler: str, success: bool):
@@ -37,11 +37,11 @@ class Application:
         """
         self.compilation_success[compiler] = success
 
-    def add_simulation_result(self, simulator: str, result: SimResult):
+    def add_simulation_result(self, simulator: str, linker: str, result: SimResult):
         """
-        Add the simulation result for the simulator.
+        Add the simulation result for the simulator/linker combination.
         """
-        self.simulation_results[simulator] = result
+        self.simulation_results[f"{simulator}-{linker}"] = result
 
     def compilation_succeeded(self):
         """
@@ -82,7 +82,8 @@ class Application:
             )
         try:
             compile_command = ["make", "app", f"PROJECT={self.name}"]
-            os.environ["RISCV_XHEEP"] = compiler_path
+            if compiler_path:
+                os.environ["RISCV_XHEEP"] = compiler_path
             if compiler_prefix:
                 compile_command.append(f"COMPILER_PREFIX={compiler_prefix}")
             if compiler:

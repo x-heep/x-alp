@@ -289,7 +289,6 @@ SECTIONS
    . += __stack_size;
    PROVIDE(_sp = .);
    PROVIDE(__stack_end = .);
-   PROVIDE(__freertos_irq_stack_top = .);
   } >ram1
 
 % for i, section in enumerate(xheep.memory_ss().iter_linker_sections()):

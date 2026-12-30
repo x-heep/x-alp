@@ -40,13 +40,13 @@ package core_v_mcu_pkg;
 
     // AXI type definitions
 
-    localparam type addr_t = logic [AxiAddrWidth-1:0];
-    localparam type axi_data_t = logic [AxiDataWidth   -1:0];
-    localparam type axi_strb_t = logic [AxiDataWidth/8 -1:0];
-    localparam type axi_user_t = logic [AxiUserWidth   -1:0];
-    localparam type axi_mst_id_t = logic [AxiMstIdWidth  -1:0];
-    localparam type axi_slv_id_t = logic [AxiSlvIdWidth  -1:0];
-    localparam type axi_llc_id_t = logic [AxiLlcIdWidth  -1:0];
+    typedef logic [AxiAddrWidth-1:0] addr_t;
+    typedef logic [AxiDataWidth   -1:0] axi_data_t;
+    typedef logic [AxiDataWidth/8 -1:0] axi_strb_t;
+    typedef logic [AxiUserWidth   -1:0] axi_user_t;
+    typedef logic [AxiMstIdWidth  -1:0] axi_mst_id_t;
+    typedef logic [AxiSlvIdWidth  -1:0] axi_slv_id_t;
+    typedef logic [AxiLlcIdWidth  -1:0] axi_llc_id_t;
 
     `AXI_TYPEDEF_ALL_CT(axi_mst, axi_mst_req_t, axi_mst_rsp_t, addr_t, axi_mst_id_t, axi_data_t,
                         axi_strb_t, axi_user_t)
@@ -55,8 +55,8 @@ package core_v_mcu_pkg;
     `AXI_TYPEDEF_ALL_CT(axi_llc, axi_llc_req_t, axi_llc_rsp_t, addr_t, axi_llc_id_t, axi_data_t,
                         axi_strb_t, axi_user_t)
     // 32-bit AXI in front of the 32-bit register bus
-    localparam type axi_reg_data_t = logic [31:0];
-    localparam type axi_reg_strb_t = logic [3:0];
+    typedef logic [31:0] axi_reg_data_t;
+    typedef logic [3:0] axi_reg_strb_t;
     `AXI_TYPEDEF_ALL_CT(axi_reg, axi_reg_req_t, axi_reg_rsp_t, addr_t, axi_slv_id_t, axi_reg_data_t,
                         axi_reg_strb_t, axi_user_t)
 
@@ -145,11 +145,11 @@ package core_v_mcu_pkg;
     localparam int unsigned SlAxiDataWidth = 32;
     localparam int unsigned SlAxiIdWidth = 1;
     localparam int unsigned SlAxiUserWidth = 1;
-    localparam type sl_axi_addr_t = logic [SlAxiAddrWidth-1:0];
-    localparam type sl_axi_data_t = logic [SlAxiDataWidth-1:0];
-    localparam type sl_axi_strb_t = logic [SlAxiDataWidth/8-1:0];
-    localparam type sl_axi_id_t = logic [SlAxiIdWidth-1:0];
-    localparam type sl_axi_user_t = logic [SlAxiUserWidth-1:0];
+    typedef logic [SlAxiAddrWidth-1:0] sl_axi_addr_t;
+    typedef logic [SlAxiDataWidth-1:0] sl_axi_data_t;
+    typedef logic [SlAxiDataWidth/8-1:0] sl_axi_strb_t;
+    typedef logic [SlAxiIdWidth-1:0] sl_axi_id_t;
+    typedef logic [SlAxiUserWidth-1:0] sl_axi_user_t;
     `AXI_TYPEDEF_ALL_CT(sl_axi, sl_axi_req_t, sl_axi_rsp_t, sl_axi_addr_t, sl_axi_id_t, sl_axi_data_t,
                         sl_axi_strb_t, sl_axi_user_t)
 

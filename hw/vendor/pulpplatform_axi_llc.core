@@ -11,6 +11,8 @@ filesets:
     files:
     - pulp_platform/axi_llc/include/axi_llc/assign.svh : {is_include_file: true, include_path: pulp_platform/axi_llc/include}
     - pulp_platform/axi_llc/include/axi_llc/typedef.svh : {is_include_file: true, include_path: pulp_platform/axi_llc/include}
+    - pulp_platform/axi_llc/src/axi_llc_pkg.sv
+    - pulp_platform/axi_llc/src/axi_llc_reg_pkg.sv
     - pulp_platform/axi_llc/src/eviction_refill/axi_llc_ax_master.sv 
     - pulp_platform/axi_llc/src/eviction_refill/axi_llc_r_master.sv 
     - pulp_platform/axi_llc/src/eviction_refill/axi_llc_w_master.sv 
@@ -26,16 +28,21 @@ filesets:
     - pulp_platform/axi_llc/src/axi_llc_evict_unit.sv 
     - pulp_platform/axi_llc/src/axi_llc_hit_miss.sv 
     - pulp_platform/axi_llc/src/axi_llc_merge_unit.sv 
-    - pulp_platform/axi_llc/src/axi_llc_pkg.sv 
     - pulp_platform/axi_llc/src/axi_llc_read_unit.sv 
     - pulp_platform/axi_llc/src/axi_llc_refill_unit.sv 
-    - pulp_platform/axi_llc/src/axi_llc_reg_pkg.sv 
     - pulp_platform/axi_llc/src/axi_llc_reg_top.sv 
     - pulp_platform/axi_llc/src/axi_llc_reg_wrap.sv 
     - pulp_platform/axi_llc/src/axi_llc_top.sv 
     - pulp_platform/axi_llc/src/axi_llc_ways.sv 
     - pulp_platform/axi_llc/src/axi_llc_write_unit.sv
     file_type: systemVerilogSource
+    depend:
+      - "target_synth ? (pulp-platform.org::axi)"
+      - "target_synth ? (pulp-platform.org::common_cells)"
+      - "target_synth ? (pulp-platform.org::register_interface)"
+      - "tool_modelsim ? (pulp-platform.org::axi)"
+      - "tool_modelsim ? (pulp-platform.org::common_cells)"
+      - "tool_modelsim ? (pulp-platform.org::register_interface)"
 
 targets:
   default:

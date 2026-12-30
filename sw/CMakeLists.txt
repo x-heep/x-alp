@@ -17,9 +17,6 @@
 
 cmake_minimum_required(VERSION 3.15)
 
-# Include to fetch any vendorised repo (e.g. FreeRTOS)
-include(FetchContent)
-
 # Add some colors!
 if(NOT WIN32)
   string(ASCII 27 Esc)
@@ -80,8 +77,6 @@ FOREACH(file_path ${new_list})
       SET(add 1)
     endif()
   elseif(${file_path} MATCHES ${SOURCE_PATH}applications/${PROJECT}/)
-    SET(add 1)
-  elseif( ( ${file_path} MATCHES "${SOURCE_PATH}freertos/" ) AND ( ${PROJECT} MATCHES "freertos" ) )
     SET(add 1)
   elseif( ${file_path} MATCHES "${SOURCE_PATH}external/" )
     SET(add 1)
@@ -255,15 +250,6 @@ if(NOT ${ORIGIN_SRCPATH} MATCHES ${SOURCE_PATH})
  ENDFOREACH()
 endif()
 
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-# In case of a freertos based app
-
-if(${PROJECT} MATCHES "freertos")
-  #SET(LIB_CRT_P	"${SOURCE_PATH}device/lib/crt_freertos/")
-  SET(LIB_VCTR_P	"${SOURCE_PATH}device/lib/crt/vectors_freertos.S")
-endif()
-
-
 #######################################################################
 #      SET CRT AND LINKER TYPE
 #######################################################################
@@ -312,35 +298,6 @@ SET(CRT_FILES
 #######################################################################
 #      SET LINKER PROPERTIES
 #######################################################################
-
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-# Free-RTOS configurations
-
-# fetch content from freertos kernel repository
-FetchContent_Declare( freertos_kernel
-  GIT_REPOSITORY https://github.com/FreeRTOS/FreeRTOS-Kernel.git
-  GIT_TAG        99d3d54ac4d17474a81c94ec5bab36f55f470359 #V10.5.1, last commit 16/12/2022
-)
-
-# set the freertos version
-set(freertos_version "V10.5.1")
-add_library(freertos_config  INTERFACE)
-
-# set include dirtectories for freertos
-target_include_directories(freertos_config SYSTEM INTERFACE ${h_dir_list_})
-
-# set main compilation options for freertos
-target_compile_definitions(freertos_config
-  INTERFACE
-    projCOVERAGE_TEST=0
-)
-set(FREERTOS_HEAP "4" CACHE STRING "" FORCE)
-set(FREERTOS_PORT "GCC_RISC_V" CACHE STRING "" FORCE)
-
-# fetching freertos content
-if(${PROJECT} MATCHES "freertos")
-  FetchContent_MakeAvailable(freertos_kernel)
-endif()
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 # Set CMAKE flags
@@ -427,9 +384,7 @@ target_include_directories(${MAINFILE}.elf PUBLIC ${h_dir_list_})
 #target_link_libraries(${MAINFILE}.elf base)
 #target_link_libraries(${MAINFILE}.elf drivers)
 #target_link_libraries(${MAINFILE}.elf runtime)
-if(${PROJECT} MATCHES "freertos")
-  target_link_libraries(${MAINFILE}.elf freertos_kernel)
-endif()
+target_link_libraries(${MAINFILE}.elf m c gcc)
 
 # Setting-up the linker
 SET(LINKER_SCRIPT "${LINK_FOLDER}/${LINK_FILE}")
@@ -494,17 +449,9 @@ endif()
 if (${COMPILER} MATCHES "clang")
   # Call clang here as the flags below are actually meant for a compiler driver, not a linker.
   set(CLANG_LINKER_EXE "ld.lld")
-	if( ${PROJECT} MATCHES "freertos" )
-		set( CMAKE_C_LINK_EXECUTABLE "${CLANG_LINKER_EXE} ${CMAKE_EXE_LINKER_FLAGS} \
-                                ${SOURCE_PATH}build/CMakeFiles/${MAINFILE}.elf.dir/${OBJ_PATH}applications/${PROJECT}/${MAINFILE}.c.obj \
-                                -o ${MAINFILE}.elf \
-								_deps/freertos_kernel-build/libfreertos_kernel.a \ _deps/freertos_kernel-build/portable/libfreertos_kernel_port.a \ _deps/freertos_kernel-build/libfreertos_kernel.a \ _deps/freertos_kernel-build/portable/libfreertos_kernel_port.a \
-								")
-	else()
-    set( CMAKE_C_LINK_EXECUTABLE "${CLANG_LINKER_EXE} ${CMAKE_EXE_LINKER_FLAGS} \
+  set( CMAKE_C_LINK_EXECUTABLE "${CLANG_LINKER_EXE} ${CMAKE_EXE_LINKER_FLAGS} \
                                 ${SOURCE_PATH}build/CMakeFiles/${MAINFILE}.elf.dir/${OBJ_PATH}applications/${PROJECT}/${MAINFILE}.c.obj \
                                 -o ${MAINFILE}.elf")
-    endif()
 endif()
 
 #######################################################################

@@ -7,6 +7,8 @@ filesets:
     file_type: systemVerilogSource
     files:
       - pad_ring.sv
+    depend:
+      - x-heep:x-alp:packages
 
 targets:
   default:
